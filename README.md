@@ -1,6 +1,6 @@
 # Resume content webapp
 
-本地实现分支：`codex/resume-content-admin`。主首页现有文案与下载链接管理，FastAPI + Jinja2 + SQLite。未部署生产；原静态页面仍作为迁移基线保留，`stl/` 与 `index-trade.html` 原样提供。
+本地实现分支：`codex/resume-content-admin`。主首页现有文案与下载链接管理，FastAPI + Jinja2 + SQLite。已部署生产，详见下方服务器部署记录；原静态页面仍作为迁移基线保留，`stl/` 与 `index-trade.html` 原样提供。
 
 ## 本地启动
 
@@ -60,6 +60,10 @@ Python 检查均使用临时数据库，不改正式内容；HTTP 自检只读�
 技术参考：[FastAPI 模板](https://fastapi.tiangolo.com/advanced/templates/)。
 
 ---
+
+## 已部署的服务
+
+主站 https://tobyleons.xyz / 后台 https://tobyleons.xyz/admin；健身站 https://fitness.tobyleons.xyz。服务器使用 /opt/toby-webapps 中的 Docker Compose 和独立 Traefik 动态路由，原 Coolify 静态应用保留供回滚。详见 [服务器部署记录](docs/42-服务器部署记录.md)。
 
 ## 原静态站与 STL 说明
 

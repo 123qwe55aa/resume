@@ -1,0 +1,25 @@
+http:
+  middlewares:
+    toby-webapps-https:
+      redirectScheme:
+        scheme: https
+        permanent: true
+  routers:
+    toby-resume-http:
+      rule: Host(`tobyleons.xyz`)
+      priority: 1000
+      entryPoints: [http]
+      middlewares: [toby-webapps-https]
+      service: toby-resume-webapp
+    toby-resume-https:
+      rule: Host(`tobyleons.xyz`)
+      priority: 1000
+      entryPoints: [https]
+      service: toby-resume-webapp
+      tls:
+        certResolver: letsencrypt
+  services:
+    toby-resume-webapp:
+      loadBalancer:
+        servers:
+          - url: http://toby-resume-webapp:8000

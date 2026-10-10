@@ -1,0 +1,39 @@
+services:
+  resume:
+    image: toby-resume:f122656
+    build:
+      context: ./releases/resume-f122656
+      dockerfile: Dockerfile.offline
+    restart: unless-stopped
+    env_file: ./secrets/resume.env
+    ports:
+      - "127.0.0.1:18770:8000"
+    volumes:
+      - ./data/resume:/data
+    networks:
+      coolify:
+        aliases: [toby-resume-webapp]
+    labels:
+      traefik.enable: "false"
+  fitness:
+    image: toby-fitness:20261010
+    build: ./releases/fitness-20261010
+    restart: unless-stopped
+    env_file: ./secrets/fitness.env
+    ports:
+      - "127.0.0.1:18766:8766"
+    volumes:
+      - ./data/fitness:/data
+    networks:
+      coolify:
+        aliases: [toby-fitness-webapp]
+    labels:
+      traefik.enable: "false"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8766/api/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+networks:
+  coolify:
+    external: true

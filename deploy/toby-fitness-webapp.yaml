@@ -1,0 +1,25 @@
+http:
+  middlewares:
+    toby-fitness-redirect:
+      redirectScheme:
+        scheme: https
+        permanent: true
+  routers:
+    toby-fitness-http:
+      rule: Host(`fitness.tobyleons.xyz`)
+      priority: 1000
+      entryPoints: [http]
+      middlewares: [toby-fitness-redirect]
+      service: toby-fitness-webapp
+    toby-fitness-https:
+      rule: Host(`fitness.tobyleons.xyz`)
+      priority: 1000
+      entryPoints: [https]
+      service: toby-fitness-webapp
+      tls:
+        certResolver: letsencrypt
+  services:
+    toby-fitness-webapp:
+      loadBalancer:
+        servers:
+          - url: http://toby-fitness-webapp:8766
