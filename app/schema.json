@@ -1,0 +1,394 @@
+{
+  "meta.title": {
+    "rich": false,
+    "group": "meta"
+  },
+  "brand": {
+    "rich": false,
+    "group": "brand"
+  },
+  "nav.education": {
+    "rich": false,
+    "group": "nav"
+  },
+  "nav.work": {
+    "rich": false,
+    "group": "nav"
+  },
+  "nav.projects": {
+    "rich": false,
+    "group": "nav"
+  },
+  "nav.skills": {
+    "rich": false,
+    "group": "nav"
+  },
+  "nav.contact": {
+    "rich": false,
+    "group": "nav"
+  },
+  "nav.stl": {
+    "rich": false,
+    "group": "nav"
+  },
+  "hero.eyebrow": {
+    "rich": false,
+    "group": "hero"
+  },
+  "hero.title": {
+    "rich": false,
+    "group": "hero"
+  },
+  "hero.body": {
+    "rich": false,
+    "group": "hero"
+  },
+  "hero.strong": {
+    "rich": false,
+    "group": "hero"
+  },
+  "hero.cta": {
+    "rich": false,
+    "group": "hero"
+  },
+  "statement": {
+    "rich": false,
+    "group": "statement"
+  },
+  "credentials.eyebrow": {
+    "rich": false,
+    "group": "credentials"
+  },
+  "credentials.title": {
+    "rich": false,
+    "group": "credentials"
+  },
+  "edu.school": {
+    "rich": false,
+    "group": "edu"
+  },
+  "edu.degree": {
+    "rich": false,
+    "group": "edu"
+  },
+  "edu.body": {
+    "rich": false,
+    "group": "edu"
+  },
+  "cert.eyebrow": {
+    "rich": false,
+    "group": "cert"
+  },
+  "cert.license": {
+    "rich": false,
+    "group": "cert"
+  },
+  "cert.body": {
+    "rich": false,
+    "group": "cert"
+  },
+  "course.eyebrow": {
+    "rich": false,
+    "group": "course"
+  },
+  "course.body": {
+    "rich": false,
+    "group": "course"
+  },
+  "work.eyebrow": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.title": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.ioai.meta": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.ioai.role": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.ioai.body": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.shenzhenenergy.meta": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.shenzhenenergy.role": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.shenzhenenergy.body": {
+    "rich": true,
+    "group": "work"
+  },
+  "work.meituan.meta": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.meituan.role": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.meituan.body": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.hellobike.meta": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.hellobike.role": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.hellobike.body": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.club.meta": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.club.role": {
+    "rich": false,
+    "group": "work"
+  },
+  "work.club.body": {
+    "rich": false,
+    "group": "work"
+  },
+  "projects.eyebrow": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.title": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.hermes.meta": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.hermes.title": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.hermes.body": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.codeisland.meta": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.codeisland.title": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.codeisland.body": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.community.meta": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.community.title": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.community.body": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.lolstatus.meta": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.lolstatus.title": {
+    "rich": false,
+    "group": "projects"
+  },
+  "projects.lolstatus.body": {
+    "rich": false,
+    "group": "projects"
+  },
+  "skills.eyebrow": {
+    "rich": false,
+    "group": "skills"
+  },
+  "skills.title": {
+    "rich": false,
+    "group": "skills"
+  },
+  "skills.data": {
+    "rich": false,
+    "group": "skills"
+  },
+  "skills.project": {
+    "rich": false,
+    "group": "skills"
+  },
+  "skills.writing": {
+    "rich": false,
+    "group": "skills"
+  },
+  "skills.digital": {
+    "rich": false,
+    "group": "skills"
+  },
+  "skills.materials": {
+    "rich": false,
+    "group": "skills"
+  },
+  "skills.service": {
+    "rich": false,
+    "group": "skills"
+  },
+  "skills.quality": {
+    "rich": false,
+    "group": "skills"
+  },
+  "skills.languages": {
+    "rich": false,
+    "group": "skills"
+  },
+  "fit.eyebrow": {
+    "rich": false,
+    "group": "fit"
+  },
+  "fit.title": {
+    "rich": false,
+    "group": "fit"
+  },
+  "fit.body1": {
+    "rich": false,
+    "group": "fit"
+  },
+  "fit.body2": {
+    "rich": false,
+    "group": "fit"
+  },
+  "footer.title": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.jiangmen": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.dalian": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.shenzhen": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.license": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.materials": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.operations": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.eyebrow": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.intro": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.contact": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.downloads": {
+    "rich": false,
+    "group": "footer"
+  },
+  "footer.info": {
+    "rich": false,
+    "group": "footer"
+  },
+  "download.en.label": {
+    "rich": false,
+    "group": "download"
+  },
+  "download.en.action": {
+    "rich": false,
+    "group": "download"
+  },
+  "download.zh.label": {
+    "rich": false,
+    "group": "download"
+  },
+  "download.zh.action": {
+    "rich": false,
+    "group": "download"
+  },
+  "nav.blog": {
+    "rich": false,
+    "group": "nav"
+  },
+  "footer.ielts": {
+    "rich": false,
+    "group": "footer"
+  },
+  "contact.fixed.0": {
+    "rich": false,
+    "group": "contact"
+  },
+  "contact.fixed.1": {
+    "rich": false,
+    "group": "contact"
+  },
+  "contact.fixed.2": {
+    "rich": false,
+    "group": "contact"
+  },
+  "contact.fixed.3": {
+    "rich": false,
+    "group": "contact"
+  },
+  "contact.fixed.4": {
+    "rich": false,
+    "group": "contact"
+  },
+  "contact.fixed.5": {
+    "rich": false,
+    "group": "contact"
+  },
+  "contact.fixed.6": {
+    "rich": false,
+    "group": "contact"
+  },
+  "contact.fixed.7": {
+    "rich": false,
+    "group": "contact"
+  },
+  "contact.fixed.8": {
+    "rich": false,
+    "group": "contact"
+  },
+  "contact.fixed.9": {
+    "rich": false,
+    "group": "contact"
+  },
+  "contact.fixed.10": {
+    "rich": false,
+    "group": "contact"
+  }
+}

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>{{ content.translations.zh['meta.title'] }}</title>
+<link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23071526'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%2399f6e4'/%3E%3C/svg%3E" rel="icon"/>
+<link href="/static/site.css" rel="stylesheet"/>
+</head>
+<body class="min-h-screen overflow-x-hidden antialiased">
+<div class="fixed inset-0 z-0 bg-black" id="video-bg">
+<video id="hero-video" muted="" playsinline="" preload="auto">
+<source src="https://cdn.tobyleons.xyz/hero.mp4" type="video/mp4"/>
+</video>
+<div class="absolute inset-0 bg-[#071526]/50"></div>
+<div class="absolute inset-0 bg-gradient-to-b from-[#071526]/20 via-[#0f2f47]/40 to-[#071526]/80"></div>
+</div>
+<div class="caustics"></div>
+<div class="sunbeam"></div>
+<div class="fixed inset-0 z-50 grid place-items-center bg-[#071526] transition-opacity duration-500" id="loading">
+<div class="font-serif text-5xl italic text-blue-50/80">surface</div>
+</div>
+<header class="pointer-events-none fixed inset-x-0 top-0 z-20 px-5 py-5 md:px-8">
+<nav class="mx-auto flex max-w-7xl items-center justify-between text-xs uppercase tracking-[0.28em] text-blue-50/60">
+<a class="pointer-on" data-i18n="brand" href="#top">{{ content.translations.zh['brand'] }}</a>
+<div class="nav-inner">
+<div>
+<a class="pointer-on hover:text-blue-50" data-i18n="nav.education" href="#credentials">{{ content.translations.zh['nav.education'] }}</a>
+<a class="pointer-on hover:text-blue-50" data-i18n="nav.work" href="#work">{{ content.translations.zh['nav.work'] }}</a>
+<a class="pointer-on hover:text-blue-50" data-i18n="nav.projects" href="#projects">{{ content.translations.zh['nav.projects'] }}</a>
+<a class="pointer-on hover:text-blue-50" data-i18n="nav.skills" href="#skills">{{ content.translations.zh['nav.skills'] }}</a>
+<a class="pointer-on hover:text-blue-50" data-i18n="nav.contact" href="#contact">{{ content.translations.zh['nav.contact'] }}</a>
+<a class="pointer-on hover:text-blue-50" data-i18n="nav.blog" href="https://cdn.tobyleons.xyz/blog/index.html" target="_blank">{{ content.translations.zh['nav.blog'] }}</a>
+</div>
+<a class="pointer-on" data-i18n="nav.stl" href="/stl/" style="letter-spacing:.08em;white-space:nowrap">{{ content.translations.zh['nav.stl'] }}</a>
+<div aria-label="Language" class="locale-switch">
+<button aria-pressed="true" data-locale="zh" type="button">中文</button>
+<button aria-pressed="false" data-locale="en" type="button">EN</button>
+</div>
+</div>
+</nav>
+</header>
+<main class="pointer-events-none relative z-10" id="top">
+<section class="mx-auto grid min-h-screen max-w-7xl content-end px-5 pb-16 pt-28 md:px-8 md:pb-20">
+<div class="max-w-5xl">
+<p class="mb-6 text-xs uppercase tracking-[0.4em] text-blue-100/55" data-i18n="hero.eyebrow">{{ content.translations.zh['hero.eyebrow'] }}</p>
+<h1 class="font-serif text-[18vw] leading-[0.82] text-blue-50 md:text-[10rem]">
+<span data-i18n="hero.title">{{ content.translations.zh['hero.title'] }}</span>
+</h1>
+<p class="mt-8 max-w-2xl text-lg leading-8 text-blue-100/75 md:text-2xl md:leading-10">
+<span data-i18n="hero.body">{{ content.translations.zh['hero.body'] }}</span>
+<span class="font-semibold text-blue-50/90" data-i18n="hero.strong">{{ content.translations.zh['hero.strong'] }}</span>
+</p>
+<a class="pointer-on mt-10 inline-flex border-b border-blue-100/55 pb-2 text-sm uppercase tracking-[0.28em] text-blue-50 hover:border-blue-50" data-i18n="hero.cta" href="#contact">{{ content.translations.zh['hero.cta'] }}</a>
+</div>
+</section>
+<section class="mx-auto grid max-w-7xl gap-10 px-5 py-24 md:grid-cols-[0.85fr_1.15fr] md:px-8" id="credentials">
+<div data-reveal="">
+<p class="text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="credentials.eyebrow">{{ content.translations.zh['credentials.eyebrow'] }}</p>
+<h2 class="mt-4 font-serif text-6xl leading-none text-blue-50 md:text-8xl" data-i18n="credentials.title">{{ content.translations.zh['credentials.title'] }}</h2>
+</div>
+<div class="grid gap-5 text-blue-100/78 md:grid-cols-2">
+<article class="border-l-2 border-blue-100/30 pl-6" data-reveal="" style="--reveal-delay: 0.1">
+<p class="text-xs uppercase tracking-[0.32em] text-teal-200/70" data-i18n="edu.school">{{ content.translations.zh['edu.school'] }}</p>
+<h3 class="mt-4 text-3xl font-semibold text-blue-50" data-i18n="edu.degree">{{ content.translations.zh['edu.degree'] }}</h3>
+<p class="mt-4 leading-7" data-i18n="edu.body">{{ content.translations.zh['edu.body'] }}</p>
+</article>
+<article class="border-l-2 border-teal-200/40 pl-6" data-reveal="" style="--reveal-delay: 0.18">
+<p class="text-xs uppercase tracking-[0.32em] text-teal-100/75" data-i18n="cert.eyebrow">{{ content.translations.zh['cert.eyebrow'] }}</p>
+<h3 class="mt-4 text-4xl font-semibold text-blue-50" data-i18n="footer.ielts">{{ content.translations.zh['footer.ielts'] }}</h3>
+<p class="mt-3 text-2xl text-blue-50/90" data-i18n="cert.license">{{ content.translations.zh['cert.license'] }}</p>
+<p class="mt-4 leading-7" data-i18n="cert.body">{{ content.translations.zh['cert.body'] }}</p>
+</article>
+<article class="border-l-2 border-blue-100/30 pl-6 md:col-span-2" data-reveal="" style="--reveal-delay: 0.24">
+<p class="text-xs uppercase tracking-[0.32em] text-blue-100/50" data-i18n="course.eyebrow">{{ content.translations.zh['course.eyebrow'] }}</p>
+<p class="mt-4 text-xl leading-9 text-blue-50/86" data-i18n="course.body">{{ content.translations.zh['course.body'] }}</p>
+</article>
+</div>
+</section>
+<section class="mx-auto grid max-w-7xl gap-14 px-5 py-24 md:grid-cols-[0.8fr_1.2fr] md:px-8" id="work">
+<div data-reveal="">
+<p class="text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="work.eyebrow">{{ content.translations.zh['work.eyebrow'] }}</p>
+<h2 class="mt-4 font-serif text-6xl text-blue-50 md:text-8xl" data-i18n="work.title">{{ content.translations.zh['work.title'] }}</h2>
+</div>
+<div class="space-y-12 text-blue-100/78">
+<article data-reveal="" style="--reveal-delay: 0.1">
+<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="work.ioai.meta">{{ content.translations.zh['work.ioai.meta'] }}</p>
+<h3 class="mt-3 text-3xl text-blue-50" data-i18n="work.ioai.role">{{ content.translations.zh['work.ioai.role'] }}</h3>
+<p class="mt-4 max-w-2xl leading-8" data-i18n="work.ioai.body">{{ content.translations.zh['work.ioai.body'] }}</p>
+</article>
+<article data-reveal="" style="--reveal-delay: 0.2">
+<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="work.shenzhenenergy.meta">{{ content.translations.zh['work.shenzhenenergy.meta'] }}</p>
+<h3 class="mt-3 text-3xl text-blue-50" data-i18n="work.shenzhenenergy.role">{{ content.translations.zh['work.shenzhenenergy.role'] }}</h3>
+<p class="mt-4 max-w-2xl leading-8" data-i18n="work.shenzhenenergy.body" data-i18n-html="true">{{ content.translations.zh['work.shenzhenenergy.body'] | safe }}</p>
+</article>
+<article data-reveal="" style="--reveal-delay: 0.3">
+<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="work.meituan.meta">{{ content.translations.zh['work.meituan.meta'] }}</p>
+<h3 class="mt-3 text-3xl text-blue-50" data-i18n="work.meituan.role">{{ content.translations.zh['work.meituan.role'] }}</h3>
+<p class="mt-4 max-w-2xl leading-8" data-i18n="work.meituan.body">{{ content.translations.zh['work.meituan.body'] }}</p>
+</article>
+<article data-reveal="" style="--reveal-delay: 0.4">
+<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="work.hellobike.meta">{{ content.translations.zh['work.hellobike.meta'] }}</p>
+<h3 class="mt-3 text-3xl text-blue-50" data-i18n="work.hellobike.role">{{ content.translations.zh['work.hellobike.role'] }}</h3>
+<p class="mt-4 max-w-2xl leading-8" data-i18n="work.hellobike.body">{{ content.translations.zh['work.hellobike.body'] }}</p>
+</article>
+<article data-reveal="" style="--reveal-delay: 0.5">
+<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="work.club.meta">{{ content.translations.zh['work.club.meta'] }}</p>
+<h3 class="mt-3 text-3xl text-blue-50" data-i18n="work.club.role">{{ content.translations.zh['work.club.role'] }}</h3>
+<p class="mt-4 max-w-2xl leading-8" data-i18n="work.club.body">{{ content.translations.zh['work.club.body'] }}</p>
+</article>
+</div>
+</section>
+<section class="mx-auto grid max-w-7xl gap-14 px-5 py-24 md:grid-cols-[0.9fr_1.1fr] md:px-8" id="projects">
+<div data-reveal="">
+<p class="text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="projects.eyebrow">{{ content.translations.zh['projects.eyebrow'] }}</p>
+<h2 class="mt-4 font-serif text-6xl leading-none text-blue-50 md:text-8xl" data-i18n="projects.title">{{ content.translations.zh['projects.title'] }}</h2>
+</div>
+<div class="space-y-10 text-blue-100/78">
+<article class="border-t border-blue-100/20 pt-8" data-reveal="" style="--reveal-delay: 0.1">
+<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="projects.hermes.meta">{{ content.translations.zh['projects.hermes.meta'] }}</p>
+<h3 class="mt-3 text-3xl text-blue-50" data-i18n="projects.hermes.title">{{ content.translations.zh['projects.hermes.title'] }}</h3>
+<p class="mt-4 max-w-3xl leading-8" data-i18n="projects.hermes.body">{{ content.translations.zh['projects.hermes.body'] }}</p>
+</article>
+<article class="border-t border-blue-100/20 pt-8" data-reveal="" style="--reveal-delay: 0.2">
+<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="projects.codeisland.meta">{{ content.translations.zh['projects.codeisland.meta'] }}</p>
+<h3 class="mt-3 text-3xl text-blue-50" data-i18n="projects.codeisland.title">{{ content.translations.zh['projects.codeisland.title'] }}</h3>
+<p class="mt-4 max-w-3xl leading-8" data-i18n="projects.codeisland.body">{{ content.translations.zh['projects.codeisland.body'] }}</p>
+</article>
+<article class="border-t border-blue-100/20 pt-8" data-reveal="" style="--reveal-delay: 0.3">
+<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="projects.community.meta">{{ content.translations.zh['projects.community.meta'] }}</p>
+<h3 class="mt-3 text-3xl text-blue-50" data-i18n="projects.community.title">{{ content.translations.zh['projects.community.title'] }}</h3>
+<p class="mt-4 max-w-3xl leading-8" data-i18n="projects.community.body">{{ content.translations.zh['projects.community.body'] }}</p>
+</article>
+<article class="border-t border-blue-100/20 pt-8" data-reveal="" style="--reveal-delay: 0.4">
+<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="projects.lolstatus.meta">{{ content.translations.zh['projects.lolstatus.meta'] }}</p>
+<h3 class="mt-3 text-3xl text-blue-50" data-i18n="projects.lolstatus.title">{{ content.translations.zh['projects.lolstatus.title'] }}</h3>
+<p class="mt-4 max-w-3xl leading-8" data-i18n="projects.lolstatus.body">{{ content.translations.zh['projects.lolstatus.body'] }}</p>
+</article>
+</div>
+</section>
+<section class="mx-auto grid max-w-7xl gap-10 px-5 py-24 md:grid-cols-3 md:px-8" id="skills">
+<div data-reveal="">
+<p class="text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="skills.eyebrow">{{ content.translations.zh['skills.eyebrow'] }}</p>
+<h2 class="mt-4 font-serif text-6xl text-blue-50" data-i18n="skills.title">{{ content.translations.zh['skills.title'] }}</h2>
+</div>
+<div class="space-y-5 text-2xl text-blue-50/82" data-reveal="" style="--reveal-delay: 0.1">
+<p data-i18n="skills.data">{{ content.translations.zh['skills.data'] }}</p>
+<p data-i18n="skills.project">{{ content.translations.zh['skills.project'] }}</p>
+<p data-i18n="skills.writing">{{ content.translations.zh['skills.writing'] }}</p>
+<p data-i18n="skills.digital">{{ content.translations.zh['skills.digital'] }}</p>
+</div>
+<div class="space-y-5 text-2xl text-blue-50/82" data-reveal="" style="--reveal-delay: 0.2">
+<p data-i18n="skills.materials">{{ content.translations.zh['skills.materials'] }}</p>
+<p data-i18n="skills.service">{{ content.translations.zh['skills.service'] }}</p>
+<p data-i18n="skills.quality">{{ content.translations.zh['skills.quality'] }}</p>
+<p data-i18n="skills.languages">{{ content.translations.zh['skills.languages'] }}</p>
+</div>
+</section>
+<section class="mx-auto grid max-w-7xl gap-12 px-5 py-24 md:grid-cols-[1fr_1fr] md:px-8" id="study">
+<div data-reveal="">
+<p class="text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="fit.eyebrow">{{ content.translations.zh['fit.eyebrow'] }}</p>
+<h2 class="mt-4 font-serif text-6xl leading-none text-blue-50 md:text-8xl" data-i18n="fit.title">{{ content.translations.zh['fit.title'] }}</h2>
+</div>
+<div class="self-end text-xl leading-9 text-blue-100/78" data-reveal="" style="--reveal-delay: 0.15">
+<p data-i18n="fit.body1">{{ content.translations.zh['fit.body1'] }}</p>
+<p class="mt-6" data-i18n="fit.body2">{{ content.translations.zh['fit.body2'] }}</p>
+</div>
+</section>
+</main>
+<footer class="pointer-events-none relative z-10" id="contact">
+<div class="footer-shell">
+<div class="footer-hero" data-reveal="">
+<p class="footer-eyebrow" data-i18n="footer.eyebrow">{{ content.translations.zh['footer.eyebrow'] }}</p>
+<h2 class="font-serif" data-i18n="footer.title" id="typing-title">{{ content.translations.zh['footer.title'] }}</h2>
+<p class="footer-intro" data-i18n="footer.intro">{{ content.translations.zh['footer.intro'] }}</p>
+</div>
+<div class="footer-sections">
+<section class="footer-card contact-card" data-reveal="" style="--reveal-delay: 0.1">
+<div class="footer-card-head">
+<span>01</span>
+<h3 data-i18n="footer.contact">{{ content.translations.zh['footer.contact'] }}</h3>
+</div>
+<div class="contact-list">
+<a class="contact-row pointer-on" href="mailto:tobyrunninglc@gmail.com">
+<span data-i18n="contact.fixed.0">{{ content.translations.zh['contact.fixed.0'] }}</span>
+<strong data-i18n="contact.fixed.1">{{ content.translations.zh['contact.fixed.1'] }}</strong>
+</a>
+<a class="contact-row pointer-on" href="https://github.com/123qwe55aa" rel="noopener" target="_blank">
+<span data-i18n="contact.fixed.2">{{ content.translations.zh['contact.fixed.2'] }}</span>
+<strong data-i18n="contact.fixed.3">{{ content.translations.zh['contact.fixed.3'] }}</strong>
+</a>
+<a class="contact-row pointer-on" href="https://tobyleons.xyz" rel="noopener" target="_blank">
+<span data-i18n="contact.fixed.4">{{ content.translations.zh['contact.fixed.4'] }}</span>
+<strong data-i18n="contact.fixed.5">{{ content.translations.zh['contact.fixed.5'] }}</strong>
+</a>
+<div class="contact-row">
+<span data-i18n="contact.fixed.6">{{ content.translations.zh['contact.fixed.6'] }}</span>
+<strong data-i18n="contact.fixed.7">{{ content.translations.zh['contact.fixed.7'] }}</strong>
+</div>
+</div>
+</section>
+<section class="footer-card resume-card" data-reveal="" style="--reveal-delay: 0.18">
+<div class="footer-card-head">
+<span>02</span>
+<h3 data-i18n="footer.downloads">{{ content.translations.zh['footer.downloads'] }}</h3>
+</div>
+<div class="resume-actions">
+<a class="resume-button primary pointer-on" data-download="en" href="{{ download_urls['en'] }}" rel="noopener" target="_blank">
+<span data-i18n="download.en.label">{{ content.translations.zh['download.en.label'] }}</span>
+<em data-i18n="download.en.action">{{ content.translations.zh['download.en.action'] }}</em>
+</a>
+<a class="resume-button pointer-on" data-download="zh" href="{{ download_urls['zh'] }}" rel="noopener" target="_blank">
+<span data-i18n="download.zh.label">{{ content.translations.zh['download.zh.label'] }}</span>
+<em data-i18n="download.zh.action">{{ content.translations.zh['download.zh.action'] }}</em>
+</a>
+</div>
+</section>
+<section class="footer-card other-card" data-reveal="" style="--reveal-delay: 0.26">
+<div class="footer-card-head">
+<span>03</span>
+<h3 data-i18n="footer.info">{{ content.translations.zh['footer.info'] }}</h3>
+</div>
+<div class="footer-tags">
+<span data-i18n="footer.jiangmen">{{ content.translations.zh['footer.jiangmen'] }}</span>
+<span data-i18n="footer.dalian">{{ content.translations.zh['footer.dalian'] }}</span>
+<span data-i18n="footer.shenzhen">{{ content.translations.zh['footer.shenzhen'] }}</span>
+<span data-i18n="footer.ielts">{{ content.translations.zh['footer.ielts'] }}</span>
+<span data-i18n="footer.license">{{ content.translations.zh['footer.license'] }}</span>
+<span data-i18n="footer.materials">{{ content.translations.zh['footer.materials'] }}</span>
+<span data-i18n="footer.operations">{{ content.translations.zh['footer.operations'] }}</span>
+</div>
+<div class="footer-legal">
+<p data-i18n="contact.fixed.8">{{ content.translations.zh['contact.fixed.8'] }}</p>
+<div>
+<a class="pointer-on" data-i18n="contact.fixed.9" href="https://beian.miit.gov.cn/" rel="noopener" target="_blank">{{ content.translations.zh['contact.fixed.9'] }}</a>
+<a class="pointer-on" data-i18n="contact.fixed.10" href="https://www.beian.gov.cn/portal/registerSystemInfo?recordcode=44070502000728" rel="noopener" target="_blank">{{ content.translations.zh['contact.fixed.10'] }}</a>
+</div>
+</div>
+</section>
+</div>
+</div>
+</footer>
+<script>const translations = {{ content.translations | tojson }};</script><script src="/static/site.js"></script>
+</body>
+</html>

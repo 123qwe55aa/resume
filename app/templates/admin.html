@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>内容工作台 · Toby</title><link rel="stylesheet" href="/static/admin.css"><script defer src="/static/admin.js"></script></head>
+<body data-signed-in="{{ 'true' if signed_in else 'false' }}">
+<header><a href="/" class="brand">Toby<span>CONTENT STUDIO / 01</span></a><a href="/" target="_blank" rel="noopener">查看首页 ↗</a></header>
+<main>
+<section id="loginPanel" {% if signed_in %}hidden{% endif %} class="login-panel"><p class="eyebrow">PRIVATE WORKSPACE</p><h1>让内容<br>跟上近况。</h1><p>管理首页文案与简历下载链接。</p><form id="loginForm"><label for="password">管理员密码</label><input id="password" type="password" autocomplete="current-password" required maxlength="1024"><button class="primary">登录工作台 →</button></form></section>
+<section id="workspace" {% if not signed_in %}hidden{% endif %}>
+<div class="page-heading"><div><p class="eyebrow">RESUME / EDITORIAL DESK</p><h1>内容工作台<span>中 / EN</span></h1></div><button id="logout">退出登录</button></div>
+<div class="action-bar"><div><span class="status-dot"></span><strong id="stateLabel">读取内容…</strong><span id="revisionLabel"></span></div><div class="actions"><button id="save">保存草稿</button><a class="button" href="/admin/preview" target="_blank" rel="noopener">预览草稿 ↗</a><button id="publish" class="primary">发布到首页</button></div></div>
+<p class="guide">保存草稿不会改变公开首页。预览显示已保存的草稿；发布后首页立即更新，无需重新部署。</p>
+<div class="editor-layout"><aside><label for="search">查找字段</label><input id="search" type="search" placeholder="字段名或文案…"><nav id="groups" aria-label="内容分组"></nav></aside><section><div class="section-heading"><h2 id="groupTitle"></h2><span id="fieldCount"></span></div><div class="column-head"><span>中文 · zh</span><span>English · en</span></div><div id="fields"></div></section></div>
+<section class="history"><div><p class="eyebrow">PUBLISHED ARCHIVE</p><h2>发布记录</h2><p>恢复会立即更新公开首页，并将草稿替换为所选版本。</p></div><div id="historyList"></div></section>
+</section>
+<p id="message" role="status" aria-live="polite"></p>
+</main>
+<dialog id="confirmDialog"><form method="dialog"><p class="eyebrow">REVIEW BEFORE APPLYING</p><h2 id="confirmTitle"></h2><p id="confirmText"></p><div class="dialog-actions"><button value="cancel">取消</button><button value="confirm" class="primary">确认</button></div></form></dialog>
+<footer>CONTENT IS A LIVING DOCUMENT.<span>单管理员 / 双语内容 / 版本记录</span></footer>
+</body></html>
