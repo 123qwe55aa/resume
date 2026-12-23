@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Icon Hop</title>
+<meta name="claude:search" content="Icon Hop is a one-finger endless runner set on a phone home screen. A small yellow sprout creature named Pip runs along a dock and gets past app-tile barriers with five jumps: hop, leap, double jump, wall kick and glide. It has a scored Run mode and a relaxed Zen mode, over illustrated hills that shift from sunset to night. Also: jumping game, platformer, casual arcade game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#f2637e}
+body{font:500 17px/1.45 Fredoka,ui-rounded,system-ui,sans-serif;color:#17324a;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;font-weight:600;color:inherit;border:0;border-radius:18px;min-height:52px;padding:10px 24px;background:#fff;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #17324a;outline-offset:3px}
+#tools{position:fixed;top:12px;right:12px;display:flex;gap:8px}
+#tools button{min-height:44px;border-radius:14px;padding:6px 14px;font-size:15px;background:#ffffffd9}
+#panel{position:fixed;inset:0;display:grid;place-items:center;padding:20px;pointer-events:none}
+#card{pointer-events:auto;width:min(340px,100%);background:#fffdf5;border-radius:34px;padding:26px 24px 24px;text-align:center;box-shadow:0 14px 0 #17324a2e}
+h1{font-size:46px;line-height:1.05;font-weight:600;margin:0 0 8px}
+p{margin:0 0 18px}
+#go{background:#ffd43b;width:100%;font-size:20px;margin-bottom:10px}
+#zen{background:#d5f0ea;width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Icon Hop game. Tap, click or press Space to jump."></canvas>
+<div id="tools">
+  <button id="snd" aria-pressed="true">Sound on</button>
+  <button id="pause" hidden>Pause</button>
+</div>
+<div id="panel"><div id="card">
+  <h1 id="ttl">Icon Hop</h1>
+  <p id="msg">Help Pip cross the home screen. One finger, five jumps. Tap, hold, or use Space.</p>
+  <button id="go">Run</button>
+  <button id="zen">Zen: no losing</button>
+</div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const cv = $('c'), g = cv.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- tuning: change these to change how the game feels ---------- */
+const H = 800, GROUND = 640;          // logical screen height, dock surface
+const GRAV = 1900, HOP = 680, DOUBLE = 560, KICK = 620;
+const LEAP = [660, 780], BOOST = [1.3, 1.7];   // min and max charge
+const TAP = .16, FULL = .45;          // seconds: tap limit, full charge
+const GLIDE_FALL = 75, GLIDE_TIME = 1.5;
+const SPEED = 215, SPEED_MAX = 330;
+const T = 56, GAP = 6;                // icon tile size, spacing
+const STEP = 1 / 120;
+
+const JUMPS = {
+  hop:    ['Tap', 'Hop'],
+  leap:   ['Hold, then let go', 'Leap'],
+  double: ['Tap, then tap again', 'Double'],
+  kick:   ['Tap at each wall', 'Wall kick'],
+  glide:  ['Jump, then press and hold', 'Glide'],
+};
+const KINDS = Object.keys(JUMPS);
+const TILE = ['#ff7a6b', '#2fb8a6', '#3d8bfd', '#ffb52e', '#ef5da8', '#5b6ee1'];
+
+let W = 370, S = 1, mode = 'attract', zen = false, paused = false, sound = true;
+let best = 0; try { best = +localStorage.getItem('iconhop.best') || 0 } catch {}
+let p, cam, obs, gaps, dots, orbs, pops, nextX, count, last, learned = {}, held, heldAir, pressT, buffer;
+let speed, slow, flash, power, inv, score, bonus, combo, used, tally, now = 0, queue;
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const mix = (a, b, t) => a + (b - a) * t;
+
+/* ---------- sound ---------- */
+let ac;
+function beep(f, to, d = .12, type = 'triangle', v = .12) {
+  if (!sound || mode !== 'play') return;
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d);
+    a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch {}
+}
+
+/* ---------- world ---------- */
+function reset() {
+  p = { x: 0, y: GROUND - 38, w: 34, h: 38, vx: SPEED, vy: 0, on: true, air: true, boost: 1, charge: -1, cling: 0, kickT: 0, glide: GLIDE_TIME, gliding: false, squash: 0, coyote: 0 };
+  obs = []; gaps = []; dots = []; orbs = []; pops = [];
+  cam = p.x - W * .24; nextX = 620; count = 0; last = ''; held = heldAir = false; buffer = 0;
+  speed = SPEED; slow = flash = inv = score = bonus = combo = 0; power = 3; used = new Set();
+  tally = Object.fromEntries(KINDS.map(k => [k, 0])); queue = [];
+}
+const tile = (x, y, solid = 'solid') => ({ x, y, w: T, h: T, solid, c: pick(TILE), icon: Math.random() * 6 | 0 });
+
+function spawn() {
+  let k = count < 5 ? KINDS[count] : '';
+  if (!k) {                            // shuffled bag, so every jump keeps coming up
+    if (!queue.length) queue = [...KINDS, 'hop'].sort(() => Math.random() - .5);
+    k = queue.pop();
+    if (k === last && queue.length) { queue.unshift(k); k = queue.pop() }
+  }
+  const x = nextX, o = { k, x, end: x + T, rects: [], done: false };
+  const dot = (dx, up) => dots.push({ x: x + dx, y: GROUND - up });
+  if (k === 'hop') {
+    o.rects.push(tile(x, GROUND - T)); [-30, 28, 86].forEach((d, i) => dot(d, [105, 135, 105][i]));
+  } else if (k === 'leap') {
+    const s = T * 2 + 12;
+    o.rects.push({ x, y: GROUND - s, w: s, h: s, solid: 'solid', c: pick(TILE), widget: true });
+    o.end = x + s; [0, 62, 124].forEach(d => dot(d, 185));
+  } else if (k === 'double') {
+    for (let i = 0; i < 3; i++) o.rects.push(tile(x, GROUND - T - i * (T + GAP)));
+    [-20, 28, 76].forEach((d, i) => dot(d, [205, 230, 205][i]));
+  } else if (k === 'kick') {
+    const x2 = x + T + 90;
+    o.rects.push({ x, y: GROUND - 440, w: T, h: 330, solid: 'kick', c: '#2fb8a6' });
+    o.rects.push({ x: x2, y: GROUND - 250, w: T, h: 250, solid: 'kick', c: '#2fb8a6' });
+    o.end = x2 + T; [150, 210, 270].forEach(u => dot(T + 45, u));
+  } else {
+    const w = speed * 1.55; gaps.push({ x, w }); o.end = x + w;
+    for (let i = 1; i < 6; i++) dot(w * i / 6, [120, 190, 175, 145, 105][i - 1]);
+  }
+  obs.push(o); last = k; count++;
+  const room = speed * (count < 6 ? 2.7 : 2.25);
+  if (count > 5 && Math.random() < .35) orbs.push({ x: o.end + room * .55, y: GROUND - 95, k: Math.random() < .55 ? 'clock' : 'camera' });
+  nextX = o.end + room;
+}
+
+/* ---------- jumps ---------- */
+function jumped(k) {
+  used.add(k); p.on = false; p.coyote = 0; p.squash = -1;
+  beep({ hop: 380, leap: 240, double: 560, kick: 460, glide: 700 }[k], { hop: 620, leap: 760, double: 900, kick: 820, glide: 640 }[k]);
+}
+function hop() { p.vy = -HOP; p.boost = 1; p.air = true; p.charge = -1; jumped('hop') }
+function press() {
+  if (held) return;
+  held = true; pressT = now; heldAir = false;
+  if (p.cling) {
+    p.vy = -KICK; p.vx = -p.cling * 300; p.kickT = .35; p.cling = 0; held = false; jumped('kick');
+  } else if (p.on || p.coyote > 0) p.charge = 0;
+  else {
+    heldAir = true; buffer = .12;
+    if (p.air) { p.air = false; p.vy = -DOUBLE; buffer = 0; jumped('double') }
+  }
+}
+function release() {
+  if (!held) return;
+  held = false; heldAir = false;
+  if (p.charge < 0) return;
+  if (p.charge < TAP) return hop();
+  const c = Math.min(1, p.charge / FULL);
+  p.vy = -mix(...LEAP, c); p.boost = mix(...BOOST, c); p.air = true; p.charge = -1; jumped('leap');
+}
+
+/* ---------- physics ---------- */
+function hurt() {
+  if (inv > 0) return;
+  inv = 1.3; combo = 0; p.charge = -1; beep(200, 70, .3, 'sawtooth', .08);
+  pops.push({ x: p.x, y: p.y - 20, t: 1, s: 'Ouch' });
+  if (mode === 'play' && !zen) power--;
+}
+function land(y) {
+  if (p.vy > 120) p.squash = 1;
+  p.y = y - p.h; p.vy = 0; p.on = true; p.air = true; p.glide = GLIDE_TIME; p.boost = 1; p.coyote = .08; p.kickT = 0;
+  if (buffer > 0 && !held) { buffer = 0; hop() }
+}
+const hit = r => p.x < r.x + r.w && p.x + p.w > r.x && p.y < r.y + r.h && p.y + p.h > r.y;
+
+function step(dt) {
+  now += dt; buffer -= dt; inv -= dt; slow -= dt; flash -= dt;
+  p.squash *= Math.exp(-dt * 9); p.coyote -= dt;
+  if (mode !== 'play' || !zen) speed = Math.min(SPEED_MAX, SPEED + Math.max(0, p.x - 3000) / 130);
+  while (nextX < cam + W + 900) spawn();
+
+  const near = [];
+  for (const o of obs) if (o.x < p.x + 200 && o.end > p.x - 200) near.push(...o.rects);
+
+  // sideways
+  if (p.kickT > 0) p.kickT -= dt; else if (!p.cling || p.cling > 0) p.vx = speed * p.boost;
+  if (p.cling < 0) p.vx = -40;
+  p.x += p.vx * dt;
+  let touch = 0;
+  for (const r of near) if (hit(r)) {
+    if (p.y + p.h - r.y < 14 && p.vy >= 0) { land(r.y); continue }
+    if (p.y + p.h - r.y < 26 && p.vy < 0) continue;   // forgive a clipped corner on the way up
+    if (r.solid === 'kick') {
+      touch = p.vx > 0 ? 1 : -1;
+      p.x = touch > 0 ? r.x - p.w : r.x + r.w;
+      p.kickT = 0;
+    } else hurt();
+  }
+  p.cling = !p.on && touch ? touch : 0;
+
+  // up and down
+  const foot = p.y + p.h, was = p.on;
+  p.gliding = held && heldAir && !p.on && p.vy > 0 && p.glide > 0 && !p.cling;
+  p.vy += GRAV * dt;
+  if (p.gliding) { p.vy = Math.min(p.vy, GLIDE_FALL); p.glide -= dt; if (!used.has('glide')) { used.add('glide'); beep(700, 560, .3, 'sine', .08) } }
+  if (p.cling && p.vy > 60) p.vy = 60;
+  p.y += p.vy * dt; p.on = false;
+  for (const r of near) if (hit(r)) {
+    if (p.vy >= 0 && foot <= r.y + 1) land(r.y);
+    else if (r.solid === 'kick' && p.vy < 0) { p.y = r.y + r.h; p.vy = 0 }
+  }
+  const pit = gaps.some(q => p.x > q.x && p.x + p.w < q.x + q.w);
+  if (!pit && p.vy >= 0 && p.y + p.h >= GROUND && foot <= GROUND + 14) land(GROUND);
+  if (was && !p.on && p.vy > 0 && p.charge >= 0) { /* ran off an edge while charging */ if (p.coyote <= 0) { p.charge = -1; heldAir = true } }
+  if (p.charge >= 0) p.charge += dt;
+  if (p.y > H + 60) {                   // fell through the dock
+    const q = gaps.find(q => p.x + p.w > q.x && p.x < q.x + q.w + 80);
+    inv = 0; hurt();
+    if (q) p.x = q.x + q.w + 10;
+    p.y = GROUND - 220; p.vy = 0; p.cling = 0; p.boost = 1; p.kickT = 0; held = false;
+  }
+
+  // scoring
+  for (const o of obs) if (!o.done && p.x > o.end) {
+    o.done = true;
+    if (used.has(o.k) && inv <= 0) {
+      combo++; tally[o.k]++; learned[o.k] = (learned[o.k] || 0) + (mode === 'play');
+      bonus += 10 * Math.min(combo, 10);
+      pops.push({ x: p.x, y: p.y - 26, t: 1.1, s: JUMPS[o.k][1] + (combo > 1 ? ' ×' + Math.min(combo, 10) : '') });
+      beep(660 + combo * 40, 990 + combo * 40, .16, 'sine', .1);
+    } else combo = 0;
+    used.clear();
+  }
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  dots = dots.filter(d => { if (Math.hypot(d.x - cx, d.y - cy) < 32) { bonus += 2; beep(1100, 1400, .06, 'sine', .05); return false } return d.x > cam - 60 });
+  orbs = orbs.filter(o => {
+    if (Math.hypot(o.x - cx, o.y - cy) < 46) {
+      if (o.k === 'clock') { slow = 3; beep(900, 300, .4, 'sine') }
+      else { flash = 1.3; bonus += 25; beep(1800, 1200, .08, 'square', .05) }
+      pops.push({ x: o.x, y: o.y - 40, t: 1.2, s: o.k === 'clock' ? 'Slow time' : 'Flash! +25' }); return false;
+    }
+    return o.x > cam - 60;
+  });
+  pops.forEach(q => { q.t -= dt; q.y -= 34 * dt }); pops = pops.filter(q => q.t > 0);
+  obs = obs.filter(o => o.end > cam - 300); gaps = gaps.filter(q => q.x + q.w > cam - 300);
+  score = Math.max(score, (p.x / 20 | 0) + bonus);
+  cam += (p.x - W * .24 + speed / 9 - cam) * Math.min(1, dt * 9);   // speed / 9 cancels the follow lag
+}
+
+/* ---------- demo player: runs behind the title, and tests that every barrier is passable ---------- */
+function bot() {
+  const o = obs.find(o => o.end > p.x); if (!o) return;
+  const d = (o.x - p.x - p.w) / speed;
+  if (p.cling) { if (p.cling < 0 || p.vy > -200) press(); return }
+  if (p.charge >= 0) { if (o.k !== 'leap' || d < .5) release(); return }
+  if (p.on) {
+    if (held) release();
+    if (o.k === 'kick') { if (p.x + p.w >= o.rects[1].x - 1 && p.y + p.h > GROUND - 5) { press(); release() } return }
+    if (d < 0) return;
+    if (o.k === 'leap') { if (d < .95) press() }
+    else if (d < { hop: .22, double: .65, glide: .12 }[o.k]) { press(); release() }
+  } else if (p.air && p.vy > -60 && (o.k === 'double' || o.k === 'glide') && used.has('hop') && d < .4) {
+    press(); if (o.k === 'double') release();
+  }
+}
+
+/* ---------- drawing ---------- */
+const SKY = [ // top, bottom, sun, far hills, middle hills, near hills
+  ['#f2637e', '#ffd9a0', '#fff3c9', '#f49a8e', '#c9607f', '#7d3f6b'],
+  ['#2a9fd6', '#c6f1e4', '#fffbe0', '#8fd3d6', '#3fa9a0', '#1d7a78'],
+  ['#0f7f93', '#ffc27a', '#fff0b8', '#6fb1a4', '#2f7f86', '#17505f'],
+  ['#0d1c46', '#3d78a8', '#f4f6e6', '#315f94', '#1f4275', '#122a55'],
+].map(r => r.map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16))));
+let pal = [];
+function rr(x, y, w, h, r, f) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = f; g.fill() }
+function circle(x, y, r, f) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = f; g.fill() }
+function text(s, x, y, size, f = '#fff', al = 'center') { g.font = `600 ${size}px Fredoka,ui-rounded,system-ui,sans-serif`; g.textAlign = al; g.fillStyle = f; g.fillText(s, x, y) }
+function hills(base, amp, par, f, seed) {
+  const s = cam * par; g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x <= W + 12; x += 12) { const u = (x + s) / 100 + seed; g.lineTo(x, base - amp * (Math.sin(u * .9) + .55 * Math.sin(u * 1.7 + 1) + .2 * Math.sin(u * 3.9))) }
+  g.lineTo(W + 12, H); g.fillStyle = f; g.fill();
+}
+function scenery() {
+  const t = Math.max(0, cam) / 4200, i = t | 0, f = Math.min(1, Math.max(0, (t % 1 - .6) / .4)), a = SKY[i % 4], b = SKY[(i + 1) % 4];
+  pal = a.map((c, j) => `rgb(${c.map((v, k) => mix(v, b[j][k], f) | 0)})`);
+  const s = g.createLinearGradient(0, 0, 0, GROUND); s.addColorStop(0, pal[0]); s.addColorStop(1, pal[1]);
+  g.fillStyle = s; g.fillRect(0, 0, W, H);
+  const night = i % 4 === 3 ? 1 - f : i % 4 === 2 ? f : 0;
+  if (night) { g.globalAlpha = night; for (let k = 0; k < 40; k++) circle((k * 137.5) % W, (k * 71) % 400, k % 3 ? 1.2 : 2, '#fff'); g.globalAlpha = 1 }
+  circle(W * .72, 330, 62, pal[2]);
+  g.globalAlpha = .55;
+  for (let k = 0; k < 4; k++) {
+    const x = ((k * 260 - cam * .06) % (W + 300) + W + 300) % (W + 300) - 150, y = 215 + k * 53 % 150;
+    rr(x, y, 120, 26, 13, '#fff'); circle(x + 45, y + 4, 22, '#fff'); circle(x + 74, y + 7, 16, '#fff');
+  }
+  g.globalAlpha = 1;
+  hills(470, 30, .12, pal[3], 0); hills(545, 34, .25, pal[4], 4); hills(630, 26, .45, pal[5], 9);
+}
+function glyph(n, x, y) { // six original pictures: cup, leaf, moon, fish, kite, mushroom
+  g.save(); g.translate(x, y); g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = 4; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+  if (n === 0) { g.roundRect(-14, -8, 22, 21, [2, 2, 9, 9]); g.fill(); g.beginPath(); g.arc(9, 0, 6, -1.4, 1.5); g.moveTo(-7, -14); g.lineTo(-7, -17); g.moveTo(1, -14); g.lineTo(1, -17); g.stroke() }
+  else if (n === 1) { g.moveTo(-13, 13); g.quadraticCurveTo(-16, -14, 15, -15); g.quadraticCurveTo(15, 14, -13, 13); g.fill() }
+  else if (n === 2) { g.arc(0, 0, 16, .6, 5.1); g.quadraticCurveTo(-6, 4, 13.2, 9); g.fill() }
+  else if (n === 3) { g.ellipse(-3, 0, 13, 9, 0, 0, 7); g.moveTo(7, 0); g.lineTo(17, -9); g.lineTo(17, 9); g.fill() }
+  else if (n === 4) { g.moveTo(3, -17); g.lineTo(14, -4); g.lineTo(1, 9); g.lineTo(-9, -6); g.fill(); g.beginPath(); g.moveTo(1, 9); g.quadraticCurveTo(-2, 17, -12, 14); g.stroke() }
+  else { g.arc(0, 0, 16, Math.PI, 0); g.fill(); g.beginPath(); g.roundRect(-6, 2, 12, 13, 5); g.fill() }
+  g.restore();
+}
+function drawRect(r) {
+  const x = r.x, y = r.y;
+  rr(x, y, r.w, r.h, 15, r.c);
+  g.save(); g.beginPath(); g.roundRect(x, y, r.w, r.h, 15); g.clip();
+  g.fillStyle = '#17324a2b'; g.fillRect(x, y + r.h - 7, r.w, 7); g.fillStyle = '#ffffff55'; g.fillRect(x, y, r.w, 4);
+  if (r.solid === 'kick') {
+    g.strokeStyle = '#ffffff70'; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round';
+    for (let v = y + r.h - 28; v > y + 14; v -= 36) { g.beginPath(); g.moveTo(x + 15, v); g.lineTo(x + 28, v - 12); g.lineTo(x + 41, v); g.stroke() }
+  }
+  g.restore();
+  if (r.widget) for (let i = 0; i < 4; i++) { const a = x + 12 + (i % 2) * 52, b = y + 12 + (i > 1 ? 52 : 0); rr(a, b, 48, 48, 12, '#ffffff38'); g.save(); g.translate(a + 24, b + 24); g.scale(.75, .75); glyph(i, 0, 0); g.restore() }
+  else if (r.solid === 'solid') glyph(r.icon, x + T / 2, y + T / 2);
+}
+function pip() { // original character: a lemon-coloured sprout with a leaf that spins when gliding
+  if (inv > 0 && !calm && (now * 10 | 0) % 2) g.globalAlpha = .45;
+  g.save(); g.translate(p.x + p.w / 2, p.y + p.h);
+  const c = p.charge > TAP ? Math.min(1, p.charge / FULL) : 0, q = p.squash * .18 + c * .32;
+  if (p.cling) g.scale(p.cling, 1);
+  if (!p.on && !p.cling) g.rotate(Math.max(-.2, Math.min(.2, p.vy / 3000)) + (p.boost > 1 ? .15 : 0));
+  const run = p.on ? Math.sin(p.x / 11) * 6 : 5;
+  rr(-11 + run * .6, -9, 9, 10 - Math.max(0, run) * .4, 4, '#c98a12'); rr(3 - run * .6, -9, 9, 10 + Math.min(0, run) * .4, 4, '#c98a12');
+  g.scale(1 + q, 1 - q);
+  g.beginPath(); g.moveTo(-18, -14); g.bezierCurveTo(-19, -46, 19, -46, 18, -14); g.bezierCurveTo(18, -1, -18, -1, -18, -14); g.fillStyle = '#ffd43b'; g.fill();
+  g.save(); g.clip(); circle(-20, -8, 17, '#f2b61f'); g.restore();
+  g.strokeStyle = '#17705f'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -37); g.lineTo(0, -45); g.stroke();
+  const wing = p.gliding ? Math.cos(now * 26) : 1, big = p.gliding ? 1.7 : 1;
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 8 * wing * big, -47, Math.abs(9 * wing * big) + 1, 4.5, p.gliding ? 0 : -s * .35, 0, 7); g.fillStyle = s < 0 ? '#1f9a80' : '#35c4a2'; g.fill() }
+  circle(4, -23, 5.5, '#fff'); circle(13, -23, 4.5, '#fff'); circle(6, -23, 2.8, '#17324a'); circle(14.4, -23, 2.4, '#17324a');
+  g.strokeStyle = '#17324a'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.arc(9, -16, 3.4, .2, 2.9); g.stroke();
+  circle(0, -15, 2.8, '#ff9a76');
+  g.restore(); g.globalAlpha = 1;
+  if (c) { rr(p.x - 5, p.y - 26, 44, 8, 4, '#17324a66'); rr(p.x - 5, p.y - 26, 44 * c, 8, 4, c === 1 ? '#ff7a6b' : '#fff') }
+}
+function draw() {
+  g.setTransform(S, 0, 0, S, 0, 0); scenery();
+  g.save(); g.translate(-cam, 0);
+  // dock, with missing pieces
+  let x = cam - 60;
+  const slab = (a, b) => { if (b <= a) return; rr(a, GROUND, b - a, 74, 22, '#ffffffc4'); rr(a + 8, GROUND, Math.max(0, b - a - 16), 5, 3, '#fff') };
+  for (const q of gaps) {
+    if (q.x + q.w < cam || q.x > cam + W) continue;
+    slab(x, q.x); x = q.x + q.w;
+    g.strokeStyle = '#ffffff80'; g.lineWidth = 4; g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) { const a = q.x + q.w * (i + .5) / 6, b = 700 - (calm ? i * 40 : (now * 90 + i * 77) % 230); g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + 9, b - 14, a, b - 30); g.stroke() }
+  }
+  slab(x, cam + W + 60);
+  for (const o of obs) if (o.x < cam + W) o.rects.forEach(drawRect);
+  for (const d of dots) if (d.x < cam + W + 20) { circle(d.x, d.y, 8, '#fff'); circle(d.x, d.y, 5.5, '#ff5a5f') }
+  for (const o of orbs) if (o.x < cam + W + 60) {
+    const y = o.y + (calm ? 0 : Math.sin(now * 3) * 5); circle(o.x, y, 27, '#fff');
+    if (o.k === 'clock') { circle(o.x, y, 21, '#3d8bfd'); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(o.x, y - 13); g.lineTo(o.x, y); g.lineTo(o.x + 9, y + 5); g.stroke() }
+    else { rr(o.x - 18, y - 11, 36, 25, 7, '#17324a'); rr(o.x - 7, y - 16, 14, 8, 3, '#17324a'); circle(o.x, y + 1, 8, '#ffd43b') }
+  }
+  circleShadow(); pip();
+  for (const q of pops) { g.globalAlpha = Math.min(1, q.t * 2); g.lineWidth = 5; g.strokeStyle = '#17324a'; g.lineJoin = 'round'; g.font = '600 22px Fredoka,ui-rounded,system-ui,sans-serif'; g.textAlign = 'center'; g.strokeText(q.s, q.x + 17, q.y); text(q.s, q.x + 17, q.y, 22); g.globalAlpha = 1 }
+  g.restore();
+  if (slow > 0) { g.fillStyle = '#3d8bfd2e'; g.fillRect(0, 0, W, H) }
+  if (flash > 0) { g.fillStyle = calm ? `rgba(23,50,74,${Math.min(.8, flash)})` : `rgba(255,253,245,${Math.min(.94, flash)})`; g.fillRect(0, 0, W, H) }
+  if (mode === 'play') {
+    text(score, W / 2, 142, 76);
+    if (combo > 1) text('Combo ×' + Math.min(combo, 10), W / 2, 172, 20);
+    if (zen) text('Zen', 18, 42, 20, '#fff', 'left');
+    else { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.roundRect(18, 20, 58, 26, 8); g.stroke(); rr(79, 28, 4, 10, 2, '#fff'); for (let i = 0; i < power; i++) rr(23 + i * 17, 25, 14, 16, 4, power === 1 ? '#ffd43b' : '#fff') }
+    const o = obs.find(o => o.end > p.x);
+    if (o && !(learned[o.k] >= 2) && o.x - cam < W + 60) {
+      const s = JUMPS[o.k][1] + ': ' + JUMPS[o.k][0].toLowerCase(); g.font = '600 19px Fredoka,ui-rounded,system-ui,sans-serif';
+      const w = g.measureText(s).width + 36; rr(W / 2 - w / 2, 734, w, 42, 21, '#17324a'); text(s, W / 2, 762, 19);
+    }
+  }
+}
+function circleShadow() {
+  if (gaps.some(q => p.x + 17 > q.x && p.x + 17 < q.x + q.w)) return;
+  const k = Math.max(.3, 1 - (GROUND - p.y - p.h) / 300); g.beginPath(); g.ellipse(p.x + 17, GROUND + 4, 20 * k, 4 * k, 0, 0, 7); g.fillStyle = '#17324a40'; g.fill();
+}
+
+/* ---------- screens and input ---------- */
+function start(z) { zen = z; mode = 'play'; paused = false; reset(); $('panel').hidden = true; $('pause').hidden = false; document.activeElement?.blur() }
+function over() {
+  mode = 'over'; const rec = score > best; if (rec) { best = score; try { localStorage.setItem('iconhop.best', best) } catch {} }
+  const fav = KINDS.reduce((a, b) => tally[b] > tally[a] ? b : a);
+  $('ttl').textContent = score; $('go').textContent = 'Run again';
+  $('msg').textContent = (rec ? 'New best!' : 'Best so far: ' + best + '.') + (tally[fav] ? ' Your favourite jump was the ' + JUMPS[fav][1].toLowerCase() + '.' : ' Match the jump to the barrier for bonus points.');
+  $('panel').hidden = false; $('pause').hidden = true; held = false;
+}
+function setPause(v) {
+  if (mode !== 'play') return;
+  paused = v; held = false; p.charge = -1; $('panel').hidden = !v; $('pause').textContent = v ? 'Resume' : 'Pause';
+  if (v) { $('ttl').textContent = 'Paused'; $('msg').textContent = 'Press Resume at the top to carry on, or start fresh.'; $('go').textContent = 'New run' }
+}
+$('go').onclick = () => { $('pause').textContent = 'Pause'; start(false) };
+$('zen').onclick = () => { $('pause').textContent = 'Pause'; start(true) };
+$('pause').onclick = e => { setPause(!paused); e.target.blur() };
+$('snd').onclick = e => { sound = !sound; e.target.textContent = 'Sound ' + (sound ? 'on' : 'off'); e.target.setAttribute('aria-pressed', sound); e.target.blur() };
+const live = () => mode === 'play' && !paused;
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (live()) press() });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (live()) release() });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (e.code === 'KeyP' || e.code === 'Escape') return setPause(!paused);
+  if ((e.code === 'Space' || e.code === 'ArrowUp') && live()) { e.preventDefault(); if (!e.repeat) press() }
+});
+addEventListener('keyup', e => { if ((e.code === 'Space' || e.code === 'ArrowUp') && live()) release() });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true) });
+addEventListener('blur', () => { if (live()) release() });
+
+function size() {
+  const r = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+  cv.width = w * r; cv.height = h * r; W = Math.max(300, H * w / h); S = cv.width / W;
+}
+addEventListener('resize', size); size(); reset();
+
+let prev = 0, acc = 0;
+function frame(t) {
+  const dt = Math.min(.05, (t - prev) / 1000 || 0); prev = t;
+  if (!paused && mode !== 'over') {
+    acc += dt * (slow > 0 ? .55 : 1);
+    while (acc >= STEP) { acc -= STEP; if (mode === 'attract' || iconHop.demo) bot(); step(STEP); if (mode === 'play' && power <= 0) { over(); acc = 0; break } }
+  }
+  draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* console helpers: iconHop.test(120) plays 120 simulated seconds; iconHop.demo = true lets the demo player take over */
+window.iconHop = {
+  demo: false,
+  test(sec = 120) {
+    const keep = mode, res = { hits: [], passed: {} }; mode = 'attract'; reset(); let a = inv;
+    for (let i = 0; i < sec / STEP; i++) {
+      bot(); step(STEP);;
+      if (inv > a + .5) { const o = obs.find(o => o.end > p.x - 60); res.hits.push([o?.k, Math.round(speed)]) } a = inv;
+    }
+    res.passed = { ...tally }; res.distance = p.x | 0; res.count = count; mode = keep; reset(); return res;
+  },
+  get state() { return { mode, zen, paused, score, power, x: p.x, y: p.y, on: p.on, speed, combo, next: obs.find(o => o.end > p.x)?.k, gap: (obs.find(o => o.end > p.x)?.x - p.x - p.w) / speed, vy: p.vy, cling: p.cling } },
+};
+}
+</script>
+</body>
+</html>

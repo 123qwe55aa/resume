@@ -9,7 +9,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.config import Settings,ROOT
 from app.middleware import BodyLimitMiddleware
 from app import db,auth
-from app.content import SCHEMA,download_urls,InvalidContent
+from app.content import SCHEMA,download_urls,alt_download_urls,InvalidContent
 
 COOKIE='resume_admin'
 
@@ -26,13 +26,14 @@ def create_app(settings=None):
     templates=Jinja2Templates(directory=str(ROOT/'app/templates'))
     app.mount('/static',StaticFiles(directory=ROOT/'app/static'),name='static')
     app.mount('/stl',StaticFiles(directory=ROOT/'stl',html=True),name='stl')
+    app.mount('/icon-hop',StaticFiles(directory=ROOT/'icon-hop',html=True),name='icon-hop')
 
     @app.middleware('http')
     async def safeguards(request,call_next):
         response=await call_next(request)
         response.headers['X-Content-Type-Options']='nosniff'
         response.headers['Referrer-Policy']='same-origin'
-        if not request.url.path.startswith('/stl'):
+        if not request.url.path.startswith(('/stl','/icon-hop')):
             response.headers['Cache-Control']='no-store'
             response.headers['X-Frame-Options']='SAMEORIGIN'
             response.headers['Content-Security-Policy']="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; media-src 'self' https://cdn.tobyleons.xyz; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
@@ -55,7 +56,7 @@ def create_app(settings=None):
         if not isinstance(value,dict):raise HTTPException(422,'JSON object required')
         return value
     def render(request,content,preview=False):
-        return templates.TemplateResponse(request=request,name='index.html',context={'content':content,'download_urls':download_urls(content),'preview':preview})
+        return templates.TemplateResponse(request=request,name='index.html',context={'content':content,'download_urls':download_urls(content),'alt_download_urls':alt_download_urls(content),'preview':preview})
 
     @app.get('/',response_class=HTMLResponse)
     @app.get('/index.html',response_class=HTMLResponse)

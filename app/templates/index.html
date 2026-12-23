@@ -34,6 +34,7 @@
 <a class="pointer-on hover:text-blue-50" data-i18n="nav.blog" href="https://cdn.tobyleons.xyz/blog/index.html" target="_blank">{{ content.translations.zh['nav.blog'] }}</a>
 </div>
 <a class="pointer-on" data-i18n="nav.stl" href="/stl/" style="letter-spacing:.08em;white-space:nowrap">{{ content.translations.zh['nav.stl'] }}</a>
+<a class="pointer-on" href="/icon-hop/" style="letter-spacing:.08em;white-space:nowrap">Icon Hop</a>
 <div aria-label="Language" class="locale-switch">
 <button aria-pressed="true" data-locale="zh" type="button">中文</button>
 <button aria-pressed="false" data-locale="en" type="button">EN</button>
@@ -206,13 +207,13 @@
 <h3 data-i18n="footer.downloads">{{ content.translations.zh['footer.downloads'] }}</h3>
 </div>
 <div class="resume-actions">
-<a class="resume-button primary pointer-on" data-download="en" href="{{ download_urls['en'] }}" rel="noopener" target="_blank">
-<span data-i18n="download.en.label">{{ content.translations.zh['download.en.label'] }}</span>
-<em data-i18n="download.en.action">{{ content.translations.zh['download.en.action'] }}</em>
-</a>
-<a class="resume-button pointer-on" data-download="zh" href="{{ download_urls['zh'] }}" rel="noopener" target="_blank">
+<a class="resume-button primary pointer-on" data-download="zh" data-download-alt="{{ alt_download_urls['zh'] }}" href="{{ download_urls['zh'] }}" rel="noopener" target="_blank">
 <span data-i18n="download.zh.label">{{ content.translations.zh['download.zh.label'] }}</span>
 <em data-i18n="download.zh.action">{{ content.translations.zh['download.zh.action'] }}</em>
+</a>
+<a class="resume-button pointer-on" data-download="en" data-download-alt="{{ alt_download_urls['en'] }}" href="{{ download_urls['en'] }}" rel="noopener" target="_blank">
+<span data-i18n="download.en.label">{{ content.translations.zh['download.en.label'] }}</span>
+<em data-i18n="download.en.action">{{ content.translations.zh['download.en.action'] }}</em>
 </a>
 </div>
 </section>
@@ -241,6 +242,30 @@
 </div>
 </div>
 </footer>
+<dialog aria-labelledby="resume-modal-title" class="resume-modal" closedby="any" id="resume-download-dialog">
+<div class="resume-modal-panel">
+<div class="resume-modal-head">
+<div>
+<p class="resume-modal-eyebrow" id="resume-modal-eyebrow">RESUME FORMAT</p>
+<h1 class="resume-modal-title" id="resume-modal-title">选择下载格式</h1>
+</div>
+<form method="dialog">
+<button aria-label="Close" class="resume-modal-close pointer-on" type="submit" value="cancel">×</button>
+</form>
+</div>
+<p class="resume-modal-desc" id="resume-modal-desc">请选择需要的简历文件格式：</p>
+<div class="resume-modal-options">
+<a autofocus="" class="resume-modal-option primary pointer-on" id="resume-modal-pdf" rel="noopener" target="_blank">
+<strong>PDF</strong>
+<span id="resume-modal-pdf-hint">排版固定 · 推荐直接阅读与投递</span>
+</a>
+<a class="resume-modal-option pointer-on" id="resume-modal-pptx" rel="noopener" target="_blank">
+<strong>PPTX</strong>
+<span id="resume-modal-pptx-hint">PowerPoint 原稿 · 方便二次编辑</span>
+</a>
+</div>
+</div>
+</dialog>
 <script>const translations = {{ content.translations | tojson }};</script><script src="/static/site.js"></script>
 </body>
 </html>
