@@ -6,7 +6,21 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>{{ content.translations.zh['meta.title'] }}</title>
 <link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23071526'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%2399f6e4'/%3E%3C/svg%3E" rel="icon"/>
-<link href="/static/site.css" rel="stylesheet"/>
+{% set zh = content.translations.zh %}
+{% set description = (zh['hero.body'] ~ zh['hero.strong']) | trim %}
+<meta content="{{ description }}" name="description"/>
+{% if preview %}<meta content="noindex" name="robots"/>{% endif %}
+<link href="{{ site_url }}/" rel="canonical"/>
+<meta content="website" property="og:type"/>
+<meta content="{{ zh['brand'] }}" property="og:site_name"/>
+<meta content="{{ zh['meta.title'] }}" property="og:title"/>
+<meta content="{{ description }}" property="og:description"/>
+<meta content="{{ site_url }}/" property="og:url"/>
+<meta content="{{ site_url }}{{ asset('hero-poster.webp') }}" property="og:image"/>
+<meta content="zh_CN" property="og:locale"/>
+<meta content="en_US" property="og:locale:alternate"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<link href="{{ asset('site.css') }}" rel="stylesheet"/>
 </head>
 <body class="min-h-screen overflow-x-hidden antialiased">
 <div class="fixed inset-0 z-0 bg-black" id="video-bg">
@@ -22,31 +36,33 @@
 <div class="font-serif text-5xl italic text-blue-50/80">surface</div>
 </div>
 <header class="pointer-events-none fixed inset-x-0 top-0 z-20 px-5 py-5 md:px-8">
-<nav class="mx-auto flex max-w-7xl items-center justify-between text-xs uppercase tracking-[0.28em] text-blue-50/60">
-<a class="pointer-on" data-i18n="brand" href="#top">{{ content.translations.zh['brand'] }}</a>
+<nav aria-label="{{ ui['ui.nav'] }}" class="mx-auto flex max-w-7xl items-center justify-between text-xs uppercase tracking-[0.28em] text-blue-50/60" data-i18n-label="ui.nav">
+<a class="brand pointer-on" data-i18n="brand" href="#top">{{ content.translations.zh['brand'] }}</a>
 <div class="nav-inner">
-<div>
+<div class="nav-sections">
 <a class="pointer-on hover:text-blue-50" data-i18n="nav.education" href="#credentials">{{ content.translations.zh['nav.education'] }}</a>
 <a class="pointer-on hover:text-blue-50" data-i18n="nav.work" href="#work">{{ content.translations.zh['nav.work'] }}</a>
 <a class="pointer-on hover:text-blue-50" data-i18n="nav.projects" href="#projects">{{ content.translations.zh['nav.projects'] }}</a>
 <a class="pointer-on hover:text-blue-50" data-i18n="nav.skills" href="#skills">{{ content.translations.zh['nav.skills'] }}</a>
 <a class="pointer-on hover:text-blue-50" data-i18n="nav.contact" href="#contact">{{ content.translations.zh['nav.contact'] }}</a>
 </div>
-<a class="pointer-on" data-i18n="nav.stl" href="/stl/" style="letter-spacing:.08em;white-space:nowrap">{{ content.translations.zh['nav.stl'] }}</a>
-<a class="pointer-on" data-blog-nav="" href="/blog/" style="letter-spacing:.08em;white-space:nowrap">博客</a>
-<a class="pointer-on" href="/icon-hop/" style="letter-spacing:.08em;white-space:nowrap">Icon Hop</a>
-<a class="pointer-on" href="/scrap-heart/" style="letter-spacing:.08em;white-space:nowrap">Scrap Heart</a>
-<div aria-label="Language" class="locale-switch">
-<button aria-pressed="true" data-locale="zh" type="button">中文</button>
-<button aria-pressed="false" data-locale="en" type="button">EN</button>
+<div class="nav-extras">
+<a class="pointer-on" data-i18n="nav.stl" href="/stl/">{{ content.translations.zh['nav.stl'] }}</a>
+<a class="pointer-on" data-i18n="ui.blog" href="/blog/">{{ ui['ui.blog'] }}</a>
+<a class="pointer-on" href="/icon-hop/">Icon Hop</a>
+<a class="pointer-on" href="/scrap-heart/">Scrap Heart</a>
 </div>
+</div>
+<div aria-label="{{ ui['ui.language'] }}" class="locale-switch" data-i18n-label="ui.language" role="group">
+<button aria-pressed="true" data-locale="zh" lang="zh-CN" type="button">中文</button>
+<button aria-pressed="false" data-locale="en" lang="en" type="button">EN</button>
 </div>
 </nav>
 </header>
 <main class="pointer-events-none relative z-10" id="top">
 <section class="mx-auto grid min-h-screen max-w-7xl content-end px-5 pb-16 pt-28 md:px-8 md:pb-20">
 <div class="max-w-5xl">
-<p class="mb-6 text-xs uppercase tracking-[0.4em] text-blue-100/55" data-i18n="hero.eyebrow">{{ content.translations.zh['hero.eyebrow'] }}</p>
+<p class="eyebrow mb-6 text-xs uppercase tracking-[0.4em] text-blue-100/55" data-i18n="hero.eyebrow">{{ content.translations.zh['hero.eyebrow'] }}</p>
 <h1 class="font-serif text-[18vw] leading-[0.82] text-blue-50 md:text-[10rem]">
 <span data-i18n="hero.title">{{ content.translations.zh['hero.title'] }}</span>
 </h1>
@@ -59,40 +75,40 @@
 </section>
 <section class="mx-auto grid max-w-7xl gap-10 px-5 py-24 md:grid-cols-[0.85fr_1.15fr] md:px-8" id="credentials">
 <div data-reveal="">
-<p class="text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="credentials.eyebrow">{{ content.translations.zh['credentials.eyebrow'] }}</p>
+<p class="eyebrow text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="credentials.eyebrow">{{ content.translations.zh['credentials.eyebrow'] }}</p>
 <h2 class="mt-4 font-serif text-6xl leading-none text-blue-50 md:text-8xl" data-i18n="credentials.title">{{ content.translations.zh['credentials.title'] }}</h2>
 </div>
 <div class="grid gap-5 text-blue-100/78 md:grid-cols-2">
 <article class="border-l-2 border-blue-100/30 pl-6" data-reveal="" style="--reveal-delay: 0.1">
-<p class="text-xs uppercase tracking-[0.32em] text-teal-200/70" data-i18n="edu.school">{{ content.translations.zh['edu.school'] }}</p>
+<p class="eyebrow text-xs uppercase tracking-[0.32em] text-teal-200/70" data-i18n="edu.school">{{ content.translations.zh['edu.school'] }}</p>
 <h3 class="mt-4 text-3xl font-semibold text-blue-50" data-i18n="edu.degree">{{ content.translations.zh['edu.degree'] }}</h3>
 <p class="mt-4 leading-7" data-i18n="edu.body">{{ content.translations.zh['edu.body'] }}</p>
 </article>
 <article class="border-l-2 border-teal-200/40 pl-6" data-reveal="" style="--reveal-delay: 0.18">
-<p class="text-xs uppercase tracking-[0.32em] text-teal-100/75" data-i18n="cert.eyebrow">{{ content.translations.zh['cert.eyebrow'] }}</p>
+<p class="eyebrow text-xs uppercase tracking-[0.32em] text-teal-100/75" data-i18n="cert.eyebrow">{{ content.translations.zh['cert.eyebrow'] }}</p>
 <h3 class="mt-4 text-4xl font-semibold text-blue-50" data-i18n="footer.ielts">{{ content.translations.zh['footer.ielts'] }}</h3>
 <p class="mt-3 text-2xl text-blue-50/90" data-i18n="cert.license">{{ content.translations.zh['cert.license'] }}</p>
 <p class="mt-4 leading-7" data-i18n="cert.body">{{ content.translations.zh['cert.body'] }}</p>
 </article>
 <article class="border-l-2 border-blue-100/30 pl-6 md:col-span-2" data-reveal="" style="--reveal-delay: 0.24">
-<p class="text-xs uppercase tracking-[0.32em] text-blue-100/50" data-i18n="course.eyebrow">{{ content.translations.zh['course.eyebrow'] }}</p>
+<p class="eyebrow text-xs uppercase tracking-[0.32em] text-blue-100/50" data-i18n="course.eyebrow">{{ content.translations.zh['course.eyebrow'] }}</p>
 <p class="mt-4 text-xl leading-9 text-blue-50/86" data-i18n="course.body">{{ content.translations.zh['course.body'] }}</p>
 </article>
 </div>
 </section>
 <section class="mx-auto grid max-w-7xl gap-14 px-5 py-24 md:grid-cols-[0.8fr_1.2fr] md:px-8" id="work">
 <div data-reveal="">
-<p class="text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="work.eyebrow">{{ content.translations.zh['work.eyebrow'] }}</p>
+<p class="eyebrow text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="work.eyebrow">{{ content.translations.zh['work.eyebrow'] }}</p>
 <h2 class="mt-4 font-serif text-6xl text-blue-50 md:text-8xl" data-i18n="work.title">{{ content.translations.zh['work.title'] }}</h2>
 </div>
 <div class="space-y-12 text-blue-100/78">
 <article data-reveal="" style="--reveal-delay: 0.1">
-<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="work.ioai.meta">{{ content.translations.zh['work.ioai.meta'] }}</p>
+<p class="eyebrow text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="work.ioai.meta">{{ content.translations.zh['work.ioai.meta'] }}</p>
 <h3 class="mt-3 text-3xl text-blue-50" data-i18n="work.ioai.role">{{ content.translations.zh['work.ioai.role'] }}</h3>
 <p class="mt-4 max-w-2xl leading-8" data-i18n="work.ioai.body">{{ content.translations.zh['work.ioai.body'] }}</p>
 </article>
 <article data-reveal="" style="--reveal-delay: 0.2">
-<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="work.hellobike.meta">{{ content.translations.zh['work.hellobike.meta'] }}</p>
+<p class="eyebrow text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="work.hellobike.meta">{{ content.translations.zh['work.hellobike.meta'] }}</p>
 <h3 class="mt-3 text-3xl text-blue-50" data-i18n="work.hellobike.role">{{ content.translations.zh['work.hellobike.role'] }}</h3>
 <p class="mt-4 max-w-2xl leading-8" data-i18n="work.hellobike.body">{{ content.translations.zh['work.hellobike.body'] }}</p>
 </article>
@@ -100,22 +116,22 @@
 </section>
 <section class="mx-auto grid max-w-7xl gap-14 px-5 py-24 md:grid-cols-[0.9fr_1.1fr] md:px-8" id="projects">
 <div data-reveal="">
-<p class="text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="projects.eyebrow">{{ content.translations.zh['projects.eyebrow'] }}</p>
+<p class="eyebrow text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="projects.eyebrow">{{ content.translations.zh['projects.eyebrow'] }}</p>
 <h2 class="mt-4 font-serif text-6xl leading-none text-blue-50 md:text-8xl" data-i18n="projects.title">{{ content.translations.zh['projects.title'] }}</h2>
 </div>
 <div class="space-y-10 text-blue-100/78">
 <article class="border-t border-blue-100/20 pt-8" data-reveal="" style="--reveal-delay: 0.1">
-<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="projects.hermes.meta">{{ content.translations.zh['projects.hermes.meta'] }}</p>
+<p class="eyebrow text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="projects.hermes.meta">{{ content.translations.zh['projects.hermes.meta'] }}</p>
 <h3 class="mt-3 text-3xl text-blue-50" data-i18n="projects.hermes.title">{{ content.translations.zh['projects.hermes.title'] }}</h3>
 <p class="mt-4 max-w-3xl leading-8" data-i18n="projects.hermes.body">{{ content.translations.zh['projects.hermes.body'] }}</p>
 </article>
 <article class="border-t border-blue-100/20 pt-8" data-reveal="" style="--reveal-delay: 0.2">
-<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="projects.codeisland.meta">{{ content.translations.zh['projects.codeisland.meta'] }}</p>
+<p class="eyebrow text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="projects.codeisland.meta">{{ content.translations.zh['projects.codeisland.meta'] }}</p>
 <h3 class="mt-3 text-3xl text-blue-50" data-i18n="projects.codeisland.title">{{ content.translations.zh['projects.codeisland.title'] }}</h3>
 <p class="mt-4 max-w-3xl leading-8" data-i18n="projects.codeisland.body">{{ content.translations.zh['projects.codeisland.body'] }}</p>
 </article>
 <article class="border-t border-blue-100/20 pt-8" data-reveal="" style="--reveal-delay: 0.3">
-<p class="text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="projects.community.meta">{{ content.translations.zh['projects.community.meta'] }}</p>
+<p class="eyebrow text-sm uppercase tracking-[0.3em] text-blue-50/50" data-i18n="projects.community.meta">{{ content.translations.zh['projects.community.meta'] }}</p>
 <h3 class="mt-3 text-3xl text-blue-50" data-i18n="projects.community.title">{{ content.translations.zh['projects.community.title'] }}</h3>
 <p class="mt-4 max-w-3xl leading-8" data-i18n="projects.community.body">{{ content.translations.zh['projects.community.body'] }}</p>
 </article>
@@ -123,7 +139,7 @@
 </section>
 <section class="mx-auto grid max-w-7xl gap-10 px-5 py-24 md:grid-cols-3 md:px-8" id="skills">
 <div data-reveal="">
-<p class="text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="skills.eyebrow">{{ content.translations.zh['skills.eyebrow'] }}</p>
+<p class="eyebrow text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="skills.eyebrow">{{ content.translations.zh['skills.eyebrow'] }}</p>
 <h2 class="mt-4 font-serif text-6xl text-blue-50" data-i18n="skills.title">{{ content.translations.zh['skills.title'] }}</h2>
 </div>
 <div class="space-y-5 text-2xl text-blue-50/82" data-reveal="" style="--reveal-delay: 0.1">
@@ -141,7 +157,7 @@
 </section>
 <section class="mx-auto grid max-w-7xl gap-12 px-5 py-24 md:grid-cols-[1fr_1fr] md:px-8" id="study">
 <div data-reveal="">
-<p class="text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="fit.eyebrow">{{ content.translations.zh['fit.eyebrow'] }}</p>
+<p class="eyebrow text-xs uppercase tracking-[0.35em] text-blue-100/50" data-i18n="fit.eyebrow">{{ content.translations.zh['fit.eyebrow'] }}</p>
 <h2 class="mt-4 font-serif text-6xl leading-none text-blue-50 md:text-8xl" data-i18n="fit.title">{{ content.translations.zh['fit.title'] }}</h2>
 </div>
 <div class="self-end text-xl leading-9 text-blue-100/78" data-reveal="" style="--reveal-delay: 0.15">
@@ -176,10 +192,13 @@
 <span data-i18n="contact.fixed.4">{{ content.translations.zh['contact.fixed.4'] }}</span>
 <strong data-i18n="contact.fixed.5">{{ content.translations.zh['contact.fixed.5'] }}</strong>
 </a>
-<div class="contact-row">
+{% if phone_href %}<a class="contact-row pointer-on" href="{{ phone_href }}">
 <span data-i18n="contact.fixed.6">{{ content.translations.zh['contact.fixed.6'] }}</span>
 <strong data-i18n="contact.fixed.7">{{ content.translations.zh['contact.fixed.7'] }}</strong>
-</div>
+</a>{% else %}<div class="contact-row">
+<span data-i18n="contact.fixed.6">{{ content.translations.zh['contact.fixed.6'] }}</span>
+<strong data-i18n="contact.fixed.7">{{ content.translations.zh['contact.fixed.7'] }}</strong>
+</div>{% endif %}
 </div>
 </section>
 <section class="footer-card resume-card" data-reveal="" style="--reveal-delay: 0.18">
@@ -227,26 +246,27 @@
 <div class="resume-modal-panel">
 <div class="resume-modal-head">
 <div>
-<p class="resume-modal-eyebrow" id="resume-modal-eyebrow">RESUME FORMAT</p>
-<h1 class="resume-modal-title" id="resume-modal-title">选择下载格式</h1>
+<p class="resume-modal-eyebrow" data-i18n="ui.dialog.eyebrow">{{ ui['ui.dialog.eyebrow'] }}</p>
+<h2 class="resume-modal-title" id="resume-modal-title">{{ ui['ui.dialog.title.zh'] }}</h2>
 </div>
 <form method="dialog">
-<button aria-label="Close" class="resume-modal-close pointer-on" type="submit" value="cancel">×</button>
+<button aria-label="{{ ui['ui.dialog.close'] }}" class="resume-modal-close pointer-on" data-i18n-label="ui.dialog.close" type="submit" value="cancel">×</button>
 </form>
 </div>
-<p class="resume-modal-desc" id="resume-modal-desc">请选择需要的简历文件格式：</p>
+<p class="resume-modal-desc" data-i18n="ui.dialog.desc">{{ ui['ui.dialog.desc'] }}</p>
 <div class="resume-modal-options">
 <a autofocus="" class="resume-modal-option primary pointer-on" id="resume-modal-pdf" rel="noopener" target="_blank">
 <strong>PDF</strong>
-<span id="resume-modal-pdf-hint">排版固定 · 推荐直接阅读与投递</span>
+<span data-i18n="ui.dialog.pdf">{{ ui['ui.dialog.pdf'] }}</span>
 </a>
 <a class="resume-modal-option pointer-on" id="resume-modal-pptx" rel="noopener" target="_blank">
 <strong>PPTX</strong>
-<span id="resume-modal-pptx-hint">PowerPoint 原稿 · 方便二次编辑</span>
+<span data-i18n="ui.dialog.pptx">{{ ui['ui.dialog.pptx'] }}</span>
 </a>
 </div>
 </div>
 </dialog>
-<script>const translations = {{ content.translations | tojson }};</script><script src="/static/site.js"></script>
+<script id="i18n-data" type="application/json">{{ i18n | tojson }}</script>
+<script src="{{ asset('site.js') }}"></script>
 </body>
 </html>

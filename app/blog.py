@@ -19,6 +19,32 @@ def _clean_url(value,field):
     if p.scheme not in ('http','https') or not p.netloc:raise InvalidBlogPost(f'{field} must be an http(s) URL')
     return s
 
+def _clean_media_url(value,field):
+    if value is None:return ''
+    if not isinstance(value,str):raise InvalidBlogPost(f'Invalid {field}')
+    s=value.strip()
+    if not s:return ''
+    if len(s)>2048 or any(c.isspace() for c in s):raise InvalidBlogPost(f'Invalid {field}')
+    if s.startswith('/blog-media/') and '..' not in s:return s
+    p=urlsplit(s)
+    if p.scheme not in ('http','https') or not p.netloc:raise InvalidBlogPost(f'{field} must be /blog-media/... or an http(s) URL')
+    return s
+
+def _clean_images(value):
+    if value is None:return []
+    if isinstance(value,str):raw=[line.strip() for line in value.replace('\r\n','\n').split('\n')]
+    elif isinstance(value,list):
+        if any(not isinstance(x,str) for x in value):raise InvalidBlogPost('Invalid images')
+        raw=[x.strip() for x in value]
+    else:raise InvalidBlogPost('Invalid images')
+    out=[]
+    for item in raw:
+        if not item:continue
+        cleaned=_clean_media_url(item,'images')
+        if cleaned not in out:out.append(cleaned)
+    if len(out)>12:raise InvalidBlogPost('At most 12 images are allowed')
+    return out
+
 def _clean_text(value,field,limit=50000):
     if value is None:return ''
     if isinstance(value,list):
@@ -85,14 +111,15 @@ def validate_post(data):
     url=_clean_url(data.get('url'),'url')
     video_url=_clean_url(data.get('videoUrl',data.get('video_url')),'videoUrl')
     embed_url=_clean_url(data.get('embedUrl',data.get('embed_url')),'embedUrl')
-    poster=_clean_url(data.get('poster'),'poster')
+    poster=_clean_media_url(data.get('poster'),'poster')
+    images=_clean_images(data.get('images'))
     slug=_make_slug(data.get('slug'),title_en,title_zh)
 
     return dict(
         slug=slug,kind=kind,published=1 if published else 0,date=date,tags=tags,
         title_zh=title_zh,summary_zh=summary_zh,body_zh=body_zh,
         title_en=title_en,summary_en=summary_en,body_en=body_en,
-        url=url,video_url=video_url,embed_url=embed_url,poster=poster,
+        url=url,video_url=video_url,embed_url=embed_url,poster=poster,images=images,
     )
 
 def _row_to_item(row):
@@ -107,6 +134,7 @@ def _row_to_item(row):
         'videoUrl':row['video_url'],
         'embedUrl':row['embed_url'],
         'poster':row['poster'],
+        'images':json.loads(row['images']) if 'images' in row.keys() and row['images'] else [],
         'zh':{
             'title':row['title_zh'],
             'summary':row['summary_zh'],
@@ -142,11 +170,11 @@ def create_post(path,data):
         if c.execute('SELECT 1 FROM blog_posts WHERE slug=?',(slug,)).fetchone():
             slug=f"{slug[:68]}-{secrets.token_hex(2)}"
         cur=c.execute(
-            '''INSERT INTO blog_posts(slug,kind,published,date,tags,title_zh,summary_zh,body_zh,title_en,summary_en,body_en,url,video_url,embed_url,poster)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+            '''INSERT INTO blog_posts(slug,kind,published,date,tags,title_zh,summary_zh,body_zh,title_en,summary_en,body_en,url,video_url,embed_url,poster,images)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
             (slug,v['kind'],v['published'],v['date'],json.dumps(v['tags'],ensure_ascii=False),
              v['title_zh'],v['summary_zh'],v['body_zh'],v['title_en'],v['summary_en'],v['body_en'],
-             v['url'],v['video_url'],v['embed_url'],v['poster'])
+             v['url'],v['video_url'],v['embed_url'],v['poster'],json.dumps(v['images'],ensure_ascii=False))
         )
         row=c.execute('SELECT * FROM blog_posts WHERE id=?',(cur.lastrowid,)).fetchone()
     return _row_to_item(row)
@@ -162,11 +190,11 @@ def update_post(path,post_id,data):
         c.execute(
             '''UPDATE blog_posts SET slug=?,kind=?,published=?,date=?,tags=?,
                title_zh=?,summary_zh=?,body_zh=?,title_en=?,summary_en=?,body_en=?,
-               url=?,video_url=?,embed_url=?,poster=?,updated_at=strftime('%Y-%m-%dT%H:%M:%SZ','now')
+               url=?,video_url=?,embed_url=?,poster=?,images=?,updated_at=strftime('%Y-%m-%dT%H:%M:%SZ','now')
                WHERE id=?''',
             (slug,v['kind'],v['published'],v['date'],json.dumps(v['tags'],ensure_ascii=False),
              v['title_zh'],v['summary_zh'],v['body_zh'],v['title_en'],v['summary_en'],v['body_en'],
-             v['url'],v['video_url'],v['embed_url'],v['poster'],post_id)
+             v['url'],v['video_url'],v['embed_url'],v['poster'],json.dumps(v['images'],ensure_ascii=False),post_id)
         )
         row=c.execute('SELECT * FROM blog_posts WHERE id=?',(post_id,)).fetchone()
     return _row_to_item(row)

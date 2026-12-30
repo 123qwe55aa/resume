@@ -1,9 +1,26 @@
-import json,sqlite3
+import json,re,sqlite3
 from contextlib import contextmanager
 from app.config import ROOT
 from app.content import validate_content
 
 class Conflict(Exception):pass
+
+# One-time wording fixes for content already stored in a database. Only untouched
+# default text is replaced, so anything reworded in the admin is left alone.
+COPY_UPGRADE='2026-12-microcopy'
+COPY_CHANGES=[
+    ('en','credentials.eyebrow','priority signal','background'),
+    ('en','fit.eyebrow','fit','What I am looking for'),
+    ('en','footer.title','online now - reach out','Get in touch'),
+]
+
+def upgrade_copy(content):
+    changed=False
+    for lang,key,old,new in COPY_CHANGES:
+        values=content['translations'][lang]
+        if re.sub(r'\s*[—–-]\s*',' - ',values.get(key,'')).strip().lower()==old:
+            values[key]=new;changed=True
+    return changed
 
 @contextmanager
 def connect(path):
@@ -19,12 +36,28 @@ def initialize(path):
         c.execute('PRAGMA journal_mode=WAL')
         c.executescript((ROOT/'migrations/001_initial.sql').read_text())
         c.executescript((ROOT/'migrations/002_blog.sql').read_text())
+        c.executescript((ROOT/'migrations/003_content_upgrades.sql').read_text())
+        cols={r[1] for r in c.execute('PRAGMA table_info(blog_posts)')}
+        if 'images' not in cols:
+            c.execute("ALTER TABLE blog_posts ADD COLUMN images TEXT NOT NULL DEFAULT '[]'")
         c.execute('BEGIN IMMEDIATE')
         if not c.execute('SELECT 1 FROM state').fetchone():
             seed=validate_content(json.loads((ROOT/'app/seed.json').read_text()))
             raw=json.dumps(seed,ensure_ascii=False)
             id=c.execute('INSERT INTO versions(content,reason) VALUES(?,?)',(raw,'Initial import')).lastrowid
             c.execute('INSERT INTO state VALUES(1,?,?,1)',(raw,id))
+        if not c.execute('SELECT 1 FROM content_upgrades WHERE id=?',(COPY_UPGRADE,)).fetchone():
+            state=c.execute('SELECT draft,published_id FROM state WHERE id=1').fetchone()
+            draft=json.loads(state['draft']);published_id=state['published_id']
+            live=json.loads(c.execute('SELECT content FROM versions WHERE id=?',(published_id,)).fetchone()[0])
+            # Draft and live text are upgraded separately: unpublished edits stay unpublished,
+            # and the previous live version remains restorable from the history.
+            draft_changed=upgrade_copy(draft);live_changed=upgrade_copy(live)
+            if live_changed:
+                published_id=c.execute('INSERT INTO versions(content,reason) VALUES(?,?)',(json.dumps(live,ensure_ascii=False),'Copy polish')).lastrowid
+            if draft_changed or live_changed:
+                c.execute('UPDATE state SET draft=?,published_id=?,revision=revision+1 WHERE id=1',(json.dumps(draft,ensure_ascii=False),published_id))
+            c.execute('INSERT INTO content_upgrades(id) VALUES(?)',(COPY_UPGRADE,))
         if not c.execute('SELECT 1 FROM blog_meta WHERE id=1 AND seeded=1').fetchone():
             blog_seed_file=ROOT/'blog/posts.json'
             if blog_seed_file.exists() and not c.execute('SELECT 1 FROM blog_posts LIMIT 1').fetchone():

@@ -176,10 +176,11 @@
     }
 
     .panels {
+      display: grid;
       margin-top: 28px;
     }
-    .panels > [role="tabpanel"][hidden] {
-      display: none;
+    .panels > [role="tabpanel"] {
+      grid-area: 1 / 1;
     }
     .panel-inner {
       display: grid;
@@ -252,6 +253,73 @@
       display: block;
       object-fit: cover;
     }
+    .card-gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .card-gallery[data-count="1"] {
+      grid-template-columns: 1fr;
+    }
+    .card-gallery button {
+      appearance: none;
+      border: 1px solid rgba(239, 246, 255, 0.12);
+      border-radius: 10px;
+      padding: 0;
+      background: #0c0c0c;
+      overflow: hidden;
+      cursor: zoom-in;
+      aspect-ratio: 4 / 3;
+      display: block;
+    }
+    .card-gallery[data-count="1"] button {
+      aspect-ratio: 16 / 10;
+    }
+    .card-gallery img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+    .card-gallery button:hover img {
+      transform: scale(1.03);
+    }
+    dialog.lightbox {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      max-width: min(94vw, 1100px);
+      max-height: 92vh;
+      overflow: visible;
+    }
+    dialog.lightbox::backdrop {
+      background: rgba(8, 12, 18, 0.86);
+      backdrop-filter: blur(6px);
+    }
+    dialog.lightbox img {
+      display: block;
+      max-width: min(94vw, 1100px);
+      max-height: 88vh;
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+    dialog.lightbox .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      appearance: none;
+      border: 1px solid rgba(239, 246, 255, 0.25);
+      background: rgba(20, 20, 20, 0.78);
+      color: #fff;
+      border-radius: 999px;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+    }
     details.card-body {
       border-top: 1px solid rgba(239, 246, 255, 0.08);
       padding-top: 12px;
@@ -265,13 +333,6 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-    }
-    details.card-body summary::after {
-      content: " ▾";
-      font-size: 11px;
-    }
-    details.card-body[open] summary::after {
-      content: " ▴";
     }
     details.card-body summary::-webkit-details-marker { display: none; }
     .body-paragraphs {
@@ -359,15 +420,19 @@
         <div role="tabpanel" id="panel-all" aria-labelledby="tab-all" tabindex="0">
           <div class="panel-inner" data-list="all"></div>
         </div>
-        <div role="tabpanel" id="panel-blog" aria-labelledby="tab-blog" hidden>
+        <div role="tabpanel" id="panel-blog" aria-labelledby="tab-blog" hidden="until-found">
           <div class="panel-inner" data-list="blog"></div>
         </div>
-        <div role="tabpanel" id="panel-vlog" aria-labelledby="tab-vlog" hidden>
+        <div role="tabpanel" id="panel-vlog" aria-labelledby="tab-vlog" hidden="until-found">
           <div class="panel-inner" data-list="vlog"></div>
         </div>
       </div>
     </section>
   </main>
+  <dialog class="lightbox" id="lightbox" aria-label="Image preview">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close">×</button>
+    <img id="lightboxImg" alt="" />
+  </dialog>
 
   <script>
     const ui = {
@@ -434,7 +499,7 @@
           panel.removeAttribute('hidden');
           panel.tabIndex = 0;
         } else {
-          panel.hidden = true;
+          panel.hidden = 'until-found';
           panel.removeAttribute('tabindex');
         }
       }
@@ -517,6 +582,25 @@
         p.className = 'card-summary';
         p.textContent = copy.summary;
         article.appendChild(p);
+      }
+
+      if (Array.isArray(item.images) && item.images.length > 0) {
+        const gallery = document.createElement('div');
+        gallery.className = 'card-gallery';
+        gallery.dataset.count = String(item.images.length);
+        item.images.forEach((src, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('aria-label', `${copy.title || 'Photo'} (${idx + 1}/${item.images.length})`);
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = `${copy.title || 'Blog photo'} ${idx + 1}`;
+          img.loading = 'lazy';
+          btn.appendChild(img);
+          btn.addEventListener('click', () => openLightbox(src, img.alt));
+          gallery.appendChild(btn);
+        });
+        article.appendChild(gallery);
       }
 
       if (Array.isArray(copy.body) && copy.body.length > 0) {
@@ -606,11 +690,37 @@
         const value = dict[node.dataset.t];
         if (value) node.textContent = value;
       });
-      document.querySelectorAll('[data-locale]').forEach((btn) => {
+      const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    function openLightbox(src, alt) {
+      if (!lightbox || !lightboxImg) return;
+      lightboxImg.src = src;
+      lightboxImg.alt = alt || '';
+      lightbox.showModal();
+    }
+    document.getElementById('lightboxClose')?.addEventListener('click', () => lightbox?.close());
+    lightbox?.addEventListener('click', (e) => {
+      if (e.target === lightbox) lightbox.close();
+    });
+
+    document.querySelectorAll('[data-locale]').forEach((btn) => {
         btn.setAttribute('aria-pressed', String(btn.dataset.locale === currentLocale));
       });
       renderLists();
     }
+
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    function openLightbox(src, alt) {
+      if (!lightbox || !lightboxImg) return;
+      lightboxImg.src = src;
+      lightboxImg.alt = alt || '';
+      lightbox.showModal();
+    }
+    document.getElementById('lightboxClose')?.addEventListener('click', () => lightbox?.close());
+    lightbox?.addEventListener('click', (e) => {
+      if (e.target === lightbox) lightbox.close();
+    });
 
     document.querySelectorAll('[data-locale]').forEach((btn) => {
       btn.addEventListener('click', () => applyLocale(btn.dataset.locale));

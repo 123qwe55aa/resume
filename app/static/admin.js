@@ -76,6 +76,7 @@ function fillBlogForm(post){
  $('blogVideoUrl').value=post?(post.videoUrl||''):'';
  $('blogEmbedUrl').value=post?(post.embedUrl||''):'';
  $('blogPoster').value=post?(post.poster||''):'';
+ $('blogImages').value=post?(post.images||[]).join('\n'):'';
  renderBlogList();
 }
 async function loadBlogPosts(){
@@ -92,6 +93,22 @@ $('blogList').addEventListener('click',e=>{
 });
 $('newBlogBtn').addEventListener('click',()=>fillBlogForm(null));
 $('resetBlogBtn').addEventListener('click',()=>fillBlogForm(editingPostId?blogPosts.find(p=>p.id===editingPostId):null));
+$('uploadImageBtn').addEventListener('click',()=>{
+ const files=Array.from($('blogImageUpload').files||[]);
+ if(!files.length){message('请先选择要上传的图片（JPG / PNG / WebP / GIF）。');return}
+ operation(async()=>{
+  const existing=$('blogImages').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  for(const f of files){
+   const res=await fetch('/api/admin/blog/upload',{method:'POST',headers:{'Content-Type':f.type||'image/jpeg','X-CSRF-Token':state.csrf},body:f});
+   const data=await res.json();
+   if(!res.ok)throw Error(data.detail||'图片上传失败');
+   existing.push(data.url);
+  }
+  $('blogImages').value=existing.join('\n');
+  $('blogImageUpload').value='';
+  message(`已上传 ${files.length} 张图片，点「保存并生效」即可显示。`);
+ });
+});
 $('blogForm').addEventListener('submit',e=>{
  e.preventDefault();
  const payload={
@@ -105,6 +122,7 @@ $('blogForm').addEventListener('submit',e=>{
   videoUrl:$('blogVideoUrl').value,
   embedUrl:$('blogEmbedUrl').value,
   poster:$('blogPoster').value,
+  images:$('blogImages').value,
  };
  operation(async()=>{
   const isEdit=editingPostId!==null;

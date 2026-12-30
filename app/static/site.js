@@ -1,4 +1,8 @@
+    const i18nPayload = JSON.parse(document.getElementById('i18n-data').textContent);
+    const translations = { zh: i18nPayload.zh.text, en: i18nPayload.en.text };
 
+    const storedLocale = () => { try { return localStorage.getItem('resume-locale'); } catch { return null; } };
+    const storeLocale = (value) => { try { localStorage.setItem('resume-locale', value); } catch { /* ignored */ } };
 
     const applyLocale = (locale) => {
       const nextLocale = locale === 'en' ? 'en' : 'zh';
@@ -8,19 +12,19 @@
       document.querySelectorAll('[data-i18n]').forEach((node) => {
         const value = dict[node.dataset.i18n];
         if (!value) return;
-        if (node.dataset.i18nHtml === 'true') node.innerHTML = value;
-        else node.textContent = value;
+        node.textContent = value;
       });
-      document.querySelectorAll('[data-blog-nav]').forEach((node) => {
-        node.textContent = nextLocale === 'en' ? 'Blog' : '博客';
+      document.querySelectorAll('[data-i18n-label]').forEach((node) => {
+        const value = dict[node.dataset.i18nLabel];
+        if (value) node.setAttribute('aria-label', value);
       });
       document.querySelectorAll('[data-locale]').forEach((button) => {
         button.setAttribute('aria-pressed', String(button.dataset.locale === nextLocale));
       });
-      localStorage.setItem('resume-locale', nextLocale);
+      storeLocale(nextLocale);
     };
 
-    const savedLocale = localStorage.getItem('resume-locale');
+    const savedLocale = storedLocale();
     applyLocale(savedLocale || 'zh');
     document.querySelectorAll('[data-locale]').forEach((button) => {
       button.addEventListener('click', () => applyLocale(button.dataset.locale));
@@ -155,7 +159,6 @@
       }, { threshold: 0.2 });
       typingObserver.observe(typingTitle);
 
-      // Update text on locale change
       document.querySelectorAll('[data-locale]').forEach((button) => {
         button.addEventListener('click', () => {
           currentLang = button.dataset.locale === 'en' ? 'en' : 'zh';
@@ -172,14 +175,11 @@
     const downloadDialog = document.getElementById('resume-download-dialog');
     if (downloadDialog && typeof downloadDialog.showModal === 'function') {
       const titleEl = document.getElementById('resume-modal-title');
-      const descEl = document.getElementById('resume-modal-desc');
       const pdfLink = document.getElementById('resume-modal-pdf');
       const pptxLink = document.getElementById('resume-modal-pptx');
-      const pdfHint = document.getElementById('resume-modal-pdf-hint');
-      const pptxHint = document.getElementById('resume-modal-pptx-hint');
 
       const openFormatModal = (btn) => {
-        const uiEn = document.documentElement.lang === 'en';
+        const uiLang = document.documentElement.lang === 'en' ? 'en' : 'zh';
         const targetLang = btn.dataset.download === 'en' ? 'en' : 'zh';
         const href = btn.getAttribute('href') || '';
         const altHref = btn.dataset.downloadAlt || href;
@@ -187,17 +187,7 @@
         pdfLink.href = isPrimaryPdf ? href : altHref;
         pptxLink.href = isPrimaryPdf ? altHref : href;
 
-        if (uiEn) {
-          titleEl.textContent = targetLang === 'en' ? 'Download English Resume' : 'Download Chinese Resume';
-          descEl.textContent = 'Choose your preferred file format:';
-          pdfHint.textContent = 'Fixed layout · best for viewing & sharing';
-          pptxHint.textContent = 'Editable PowerPoint source';
-        } else {
-          titleEl.textContent = targetLang === 'en' ? '下载英文简历' : '下载中文简历';
-          descEl.textContent = '请选择需要的简历文件格式：';
-          pdfHint.textContent = '排版固定 · 推荐直接阅读与投递';
-          pptxHint.textContent = 'PowerPoint 原稿 · 方便二次编辑';
-        }
+        titleEl.textContent = translations[uiLang][`ui.dialog.title.${targetLang}`];
         downloadDialog.showModal();
       };
 

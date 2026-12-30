@@ -2,6 +2,8 @@ import os
 from dataclasses import dataclass,field
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
+# Canonical public origin for SEO URLs; never derived from the request Host.
+SITE_URL='https://tobyleons.xyz'
 
 @dataclass
 class Settings:

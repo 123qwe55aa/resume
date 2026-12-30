@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS blog_posts (
   video_url TEXT NOT NULL DEFAULT '',
   embed_url TEXT NOT NULL DEFAULT '',
   poster TEXT NOT NULL DEFAULT '',
+  images TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );

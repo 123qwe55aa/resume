@@ -1,4 +1,3 @@
-
     *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
@@ -107,23 +106,39 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 20px;
       font-size: 12px;
-      letter-spacing: .28em;
+      letter-spacing: .24em;
       text-transform: uppercase;
       color: rgba(250, 250, 250, .76);
       text-shadow: 0 1px 8px rgba(0, 0, 0, .25);
     }
-    nav > div {
-      display: flex;
-      gap: 32px;
+    nav .brand {
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .nav-inner {
       display: flex;
       align-items: center;
-      gap: 32px;
+      justify-content: flex-end;
+      gap: 28px;
+      min-width: 0;
+      margin-left: auto;
+    }
+    .nav-sections,
+    .nav-extras {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .nav-extras a {
+      letter-spacing: .08em;
+      white-space: nowrap;
     }
     .locale-switch {
       pointer-events: auto;
+      flex-shrink: 0;
+      white-space: nowrap;
       display: inline-flex;
       align-items: center;
       gap: 2px;
@@ -150,15 +165,13 @@
       background: rgba(250,250,250,.18);
       color: rgba(250,250,250,.98);
     }
-    .pointer-on { pointer-events: auto; }
     nav a:hover, footer a:hover { color: rgba(239, 246, 255, 1); }
     main, footer {
       pointer-events: none;
       position: relative;
       z-index: 10;
     }
-    main > section,
-    footer {
+    main > section {
       width: min(100%, 1280px);
       margin: 0 auto;
       padding: 96px 32px;
@@ -181,9 +194,7 @@
       overflow: hidden;
     }
     main > section:first-child > div { max-width: 1120px; }
-    main > section:first-child p:first-child,
-    section > div > p:first-child,
-    article > p:first-child {
+    .eyebrow {
       font-size: 12px;
       letter-spacing: .34em;
       text-transform: uppercase;
@@ -221,14 +232,32 @@
       text-transform: uppercase;
       color: rgba(250, 250, 250, .95);
     }
-    main > section:nth-child(2) h2 {
-      font-size: clamp(28px, 3.5vw, 42px);
-      line-height: 1.4;
-      color: rgba(250, 250, 250, .82);
-      font-weight: 400;
-      max-width: 900px;
+    .error-page {
+      min-height: 100svh;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 48px 24px;
+      display: grid;
+      align-content: center;
+      justify-items: start;
+      gap: 16px;
+      pointer-events: auto;
     }
-    #credentials, #work, #projects, #study, footer {
+    .error-page h1 { margin: 0; font-size: clamp(44px, 9vw, 72px); }
+    .button-link {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 10px 20px;
+      border: 1px solid rgba(250, 250, 250, .55);
+      background: rgba(16, 16, 16, .6);
+      font-size: 14px;
+      letter-spacing: .08em;
+      color: rgba(250, 250, 250, .95);
+    }
+    .button-link.primary { background: #99f6e4; border-color: #99f6e4; color: #10201d; }
+    #credentials, #work, #projects, #study {
       display: grid;
       grid-template-columns: .85fr 1.15fr;
       gap: 56px;
@@ -240,7 +269,7 @@
       grid-template-columns: 1fr 1fr 1fr;
       gap: 40px;
     }
-    #credentials h2, #work h2, #projects h2, #skills h2, #study h2, footer h2 {
+    #credentials h2, #work h2, #projects h2, #skills h2, #study h2 {
       margin-top: 16px;
       font-size: clamp(58px, 7vw, 96px);
       line-height: .94;
@@ -281,8 +310,7 @@
     #credentials article p:last-child,
     #work article p:last-child,
     #projects article p:last-child,
-    #study div:last-child,
-    footer {
+    #study div:last-child {
       color: rgba(238, 238, 238, .80);
     }
     #credentials article p:last-child { margin-top: 16px; font-size: 18px; line-height: 1.7; }
@@ -314,41 +342,6 @@
       line-height: 1.75;
     }
     #study div:last-child p + p { margin-top: 40px; }
-    footer {
-      padding-top: 80px;
-      padding-bottom: 80px;
-      color: rgba(238, 238, 238, .74);
-    }
-    footer > div {
-      display: grid;
-      gap: 48px;
-      justify-self: end;
-    }
-    footer > div > div:first-child {
-      display: grid;
-      gap: 24px;
-    }
-    footer a, footer p.text-xl {
-      pointer-events: auto;
-      color: rgba(250, 250, 250, .88);
-      font-size: 22px;
-    }
-    footer a:first-child { font-size: 28px; color: rgba(250, 250, 250, .98); }
-    footer > div > div:nth-child(2) {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px 32px;
-      font-size: 14px;
-      letter-spacing: .24em;
-      text-transform: uppercase;
-      color: rgba(235, 235, 235, .58);
-    }
-    footer > div > p:last-child {
-      font-size: 12px;
-      letter-spacing: .3em;
-      text-transform: uppercase;
-      color: rgba(235, 235, 235, .48);
-    }
     [data-reveal] {
       opacity: 0;
       transform: translateY(30px);
@@ -363,24 +356,26 @@
       .caustics { animation: none; }
       [data-reveal] { transition: none; opacity: 1; transform: none; }
     }
+    @media (max-width: 1120px) {
+      nav { flex-wrap: wrap; row-gap: 10px; }
+      .nav-inner { order: 3; width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 10px 18px; margin-left: 0; }
+      .nav-sections, .nav-extras { flex-wrap: wrap; gap: 10px 18px; }
+    }
     @media (max-width: 760px) {
-      header { padding: 18px; }
-      .nav-inner { gap: 14px; }
-      nav > .nav-inner > div:first-child { display: none; }
-      main > section, footer { padding: 84px 20px; }
-      #credentials, #work, #projects, #skills, #study, footer {
+      header { padding: 14px 18px; }
+      .nav-sections { display: none; }
+      .nav-extras { gap: 8px 14px; font-size: 11px; }
+      main > section { padding: 84px 20px; }
+      #credentials, #work, #projects, #skills, #study {
         grid-template-columns: 1fr;
         gap: 36px;
       }
       #credentials > div:last-child { grid-template-columns: 1fr; }
       #credentials article:nth-child(3) { grid-column: auto; }
       h1 { font-size: clamp(64px, 18vw, 96px); }
-      main > section:nth-child(2) h2,
-      #credentials h2, #work h2, #projects h2, #skills h2, #study h2, footer h2 {
+      #credentials h2, #work h2, #projects h2, #skills h2, #study h2 {
         font-size: clamp(48px, 14vw, 72px);
       }
-      footer > div { justify-self: stretch; }
-      footer > div > div:nth-child(2) { grid-template-columns: 1fr; }
     }
     /* FOOTER-UPGRADE-START */
     /* Footer layout upgrade: contact / resume / other sections */
@@ -566,6 +561,10 @@
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
+    }
+    .footer-legal a {
+      font-size: inherit;
+      color: inherit;
     }
     .footer-legal a:hover {
       color: rgba(255,255,255,.72);
