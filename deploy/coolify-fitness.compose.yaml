@@ -1,0 +1,20 @@
+services:
+  fitness:
+    image: toby-fitness:20261010
+    pull_policy: never
+    build:
+      context: /opt/toby-webapps/releases/fitness-20261010
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      FITNESS_PASSWORD: ${FITNESS_PASSWORD}
+      FITNESS_SECURE_COOKIE: ${FITNESS_SECURE_COOKIE}
+    volumes:
+      - /opt/toby-webapps/data/fitness:/data
+    expose:
+      - "8766"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8766/api/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s

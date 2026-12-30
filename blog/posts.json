@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "id": "hello-blog-and-vlog",
+      "type": "blog",
+      "date": "2026-12-31",
+      "tags": ["Blog", "Vlog"],
+      "zh": {
+        "title": "开始写 Blog，也会陆续更新 Vlog",
+        "summary": "这里用来放我平时写的文章、随笔和想法，以后也会陆续更新 Vlog。",
+        "body": [
+          "欢迎来到我的博客与 Vlog 空间。这里不限于某一类主题，平时想记录的文字、随笔和生活片段都会放在这里，后面也会陆续更新视频记录。",
+          "内容分为文字博客（Blog）和视频记录（Vlog）两类，可以直接通过上方标签切换查看。"
+        ]
+      },
+      "en": {
+        "title": "Starting My Blog & Upcoming Vlogs",
+        "summary": "A place for my writing, personal notes, and upcoming video logs.",
+        "body": [
+          "Welcome to my blog and vlog space. I will be sharing writing, thoughts, and everyday moments here, along with vlogs down the road.",
+          "Posts are organized into written Blog entries and video Vlogs—use the tabs above to browse."
+        ]
+      }
+    }
+  ]
+}

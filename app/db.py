@@ -18,14 +18,31 @@ def initialize(path):
     with connect(path) as c:
         c.execute('PRAGMA journal_mode=WAL')
         c.executescript((ROOT/'migrations/001_initial.sql').read_text())
+        c.executescript((ROOT/'migrations/002_blog.sql').read_text())
         c.execute('BEGIN IMMEDIATE')
-        if c.execute('SELECT 1 FROM state').fetchone():
-            path.chmod(0o600)
-            return
-        seed=validate_content(json.loads((ROOT/'app/seed.json').read_text()))
-        raw=json.dumps(seed,ensure_ascii=False)
-        id=c.execute('INSERT INTO versions(content,reason) VALUES(?,?)',(raw,'Initial import')).lastrowid
-        c.execute('INSERT INTO state VALUES(1,?,?,1)',(raw,id))
+        if not c.execute('SELECT 1 FROM state').fetchone():
+            seed=validate_content(json.loads((ROOT/'app/seed.json').read_text()))
+            raw=json.dumps(seed,ensure_ascii=False)
+            id=c.execute('INSERT INTO versions(content,reason) VALUES(?,?)',(raw,'Initial import')).lastrowid
+            c.execute('INSERT INTO state VALUES(1,?,?,1)',(raw,id))
+        if not c.execute('SELECT 1 FROM blog_meta WHERE id=1 AND seeded=1').fetchone():
+            blog_seed_file=ROOT/'blog/posts.json'
+            if blog_seed_file.exists() and not c.execute('SELECT 1 FROM blog_posts LIMIT 1').fetchone():
+                items=json.loads(blog_seed_file.read_text()).get('items',[])
+                for item in items:
+                    zh=item.get('zh') or {}; en=item.get('en') or {}
+                    body_zh='\n\n'.join(zh.get('body',[])) if isinstance(zh.get('body'),list) else str(zh.get('body',''))
+                    body_en='\n\n'.join(en.get('body',[])) if isinstance(en.get('body'),list) else str(en.get('body',''))
+                    c.execute(
+                        '''INSERT OR IGNORE INTO blog_posts(slug,kind,published,date,tags,title_zh,summary_zh,body_zh,title_en,summary_en,body_en,url,video_url,embed_url,poster)
+                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                        (item.get('id','welcome'),item.get('type','blog'),1,item.get('date','2026-12-31'),
+                         json.dumps(item.get('tags',[]),ensure_ascii=False),
+                         zh.get('title',''),zh.get('summary',''),body_zh,
+                         en.get('title',''),en.get('summary',''),body_en,
+                         item.get('url',''),item.get('videoUrl',''),item.get('embedUrl',''),item.get('poster',''))
+                    )
+            c.execute('INSERT OR REPLACE INTO blog_meta(id,seeded) VALUES(1,1)')
     path.chmod(0o600)
 
 def read_state(path):

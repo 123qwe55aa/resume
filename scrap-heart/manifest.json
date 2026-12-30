@@ -1,0 +1,22 @@
+{
+  "name": "Scrap Heart",
+  "short_name": "Scrap Heart",
+  "start_url": "/scrap-heart/",
+  "scope": "/scrap-heart/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1a1412",
+  "theme_color": "#1a1412",
+  "icons": [
+    {
+      "src": "/scrap-heart/index.apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/scrap-heart/index.icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

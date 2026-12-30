@@ -588,3 +588,104 @@
       }
     }
     /* FOOTER-UPGRADE-END */
+    .resume-modal {
+      padding: 0;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 16px;
+      background: rgba(11, 18, 30, 0.94);
+      color: #f8fafc;
+      width: min(440px, calc(100vw - 32px));
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .resume-modal:modal {
+      overscroll-behavior: contain;
+    }
+    .resume-modal::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(4, 9, 18, 0.72);
+      backdrop-filter: blur(8px);
+    }
+    .resume-modal-panel {
+      padding: 24px;
+      display: grid;
+      gap: 16px;
+    }
+    .resume-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .resume-modal-eyebrow {
+      margin: 0 0 4px;
+      font-size: 11px;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: rgba(153, 246, 228, 0.8);
+    }
+    .resume-modal-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .resume-modal-close {
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.16);
+      color: rgba(255,255,255,.85);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .resume-modal-close:hover {
+      background: rgba(255,255,255,.16);
+      color: #ffffff;
+    }
+    .resume-modal-desc {
+      margin: 0;
+      font-size: 14px;
+      color: rgba(226, 232, 240, 0.78);
+    }
+    .resume-modal-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .resume-modal-option {
+      display: grid;
+      gap: 6px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.05);
+      text-decoration: none;
+      color: inherit;
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .resume-modal-option.primary {
+      background: rgba(153, 246, 228, 0.14);
+      border-color: rgba(153, 246, 228, 0.38);
+    }
+    .resume-modal-option:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,.4);
+    }
+    .resume-modal-option strong {
+      font-size: 16px;
+      letter-spacing: .08em;
+      color: #ffffff;
+    }
+    .resume-modal-option span {
+      font-size: 12px;
+      line-height: 1.45;
+      color: rgba(226, 232, 240, 0.72);
+    }
+    @media (max-width: 520px) {
+      .resume-modal-options {
+        grid-template-columns: 1fr;
+      }
+    }

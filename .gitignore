@@ -7,6 +7,5 @@ __pycache__/
 !.env.example
 storage/
 *.sqlite3*
-blog/
 hero.mp4
 artifacts/

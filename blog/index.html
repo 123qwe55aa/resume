@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>梁国才 · Blog &amp; Vlog</title>
+  <link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23071526'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%2399f6e4'/%3E%3C/svg%3E" rel="icon" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --bg-top: #161616;
+      --bg-mid: #202020;
+      --bg-bot: #151515;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-hover: rgba(255, 255, 255, 0.07);
+      --border: rgba(239, 246, 255, 0.14);
+      --text: rgba(246, 247, 248, 0.92);
+      --muted: rgba(219, 234, 254, 0.66);
+      --faint: rgba(219, 234, 254, 0.45);
+      --accent: #99f6e4;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 48%, var(--bg-bot) 100%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3, p { margin: 0; }
+    .font-serif, h1, h2 { font-family: Georgia, "Times New Roman", ui-serif, serif; }
+
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 18px 20px;
+      background: rgba(22, 22, 22, 0.82);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(239, 246, 255, 0.08);
+    }
+    .topbar-inner {
+      width: min(100%, 1040px);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(250, 250, 250, 0.78);
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      min-width: 0;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      letter-spacing: 0.08em;
+      text-transform: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .back-link:hover, .back-link:focus-visible {
+      border-color: var(--accent);
+      background: var(--surface-hover);
+      outline: none;
+    }
+    .locale-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      flex: none;
+    }
+    .locale-switch button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .locale-switch button[aria-pressed="true"] {
+      background: rgba(239, 246, 255, 0.14);
+      color: #fff;
+    }
+
+    main {
+      width: min(100%, 1040px);
+      margin: 0 auto;
+      padding: 56px 20px 96px;
+    }
+    .hero {
+      padding-bottom: 36px;
+      border-bottom: 1px solid rgba(239, 246, 255, 0.1);
+    }
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.85;
+    }
+    h1 {
+      margin-top: 14px;
+      font-size: clamp(2.4rem, 6vw, 4.4rem);
+      line-height: 1.05;
+      font-weight: 400;
+      color: rgba(239, 246, 255, 0.96);
+    }
+    .subtitle {
+      margin-top: 16px;
+      max-width: 640px;
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--muted);
+    }
+
+    .tabs-section {
+      margin-top: 28px;
+    }
+    .tablist {
+      display: flex;
+      gap: 24px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid rgba(239, 246, 255, 0.12);
+    }
+    .tablist::-webkit-scrollbar { display: none; }
+    .tablist [role="tab"] {
+      position: relative;
+      flex: none;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 12px 4px 14px;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+    .tablist [role="tab"]:hover { color: #fff; }
+    .tablist [role="tab"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      border-radius: 4px;
+    }
+    .tablist [role="tab"][aria-selected="true"] {
+      color: var(--accent);
+    }
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 2px solid var(--accent);
+    }
+    .tab-count {
+      margin-left: 6px;
+      font-size: 12px;
+      color: var(--faint);
+    }
+
+    .panels {
+      margin-top: 28px;
+    }
+    .panels > [role="tabpanel"][hidden] {
+      display: none;
+    }
+    .panel-inner {
+      display: grid;
+      gap: 20px;
+    }
+
+    article.card {
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 24px;
+      display: grid;
+      gap: 14px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    article.card:hover {
+      border-color: rgba(153, 246, 228, 0.35);
+      background: var(--surface-hover);
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--faint);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(153, 246, 228, 0.35);
+      color: var(--accent);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+    }
+    .badge-vlog {
+      border-color: rgba(147, 197, 253, 0.45);
+      color: #bfdbfe;
+    }
+    article.card h3 {
+      font-family: Georgia, "Times New Roman", ui-serif, serif;
+      font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+      font-weight: 400;
+      line-height: 1.3;
+      color: rgba(239, 246, 255, 0.96);
+    }
+    .card-summary {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--muted);
+    }
+    .card-media {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0c0c0c;
+      border: 1px solid rgba(239, 246, 255, 0.1);
+    }
+    .card-media video,
+    .card-media iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      object-fit: cover;
+    }
+    details.card-body {
+      border-top: 1px solid rgba(239, 246, 255, 0.08);
+      padding-top: 12px;
+    }
+    details.card-body summary {
+      cursor: pointer;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    details.card-body summary::after {
+      content: " ▾";
+      font-size: 11px;
+    }
+    details.card-body[open] summary::after {
+      content: " ▴";
+    }
+    details.card-body summary::-webkit-details-marker { display: none; }
+    .body-paragraphs {
+      margin-top: 14px;
+      display: grid;
+      gap: 12px;
+      font-size: 15px;
+      line-height: 1.85;
+      color: rgba(239, 246, 255, 0.84);
+    }
+    .card-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--faint);
+    }
+    .tag {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .ext-link {
+      margin-left: auto;
+      color: var(--accent);
+      border-bottom: 1px solid rgba(153, 246, 228, 0.45);
+      padding-bottom: 1px;
+    }
+    .empty-state {
+      border: 1px dashed rgba(239, 246, 255, 0.2);
+      border-radius: 14px;
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+    .empty-state strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 16px;
+      color: rgba(239, 246, 255, 0.92);
+      font-weight: 500;
+    }
+    @media (max-width: 640px) {
+      main { padding: 36px 16px 72px; }
+      article.card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="back-link" href="/" data-t="back">← 返回简历</a>
+      </div>
+      <div class="locale-switch" aria-label="Language">
+        <button type="button" data-locale="zh" aria-pressed="true">中文</button>
+        <button type="button" data-locale="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow" data-t="eyebrow">BLOG &amp; VLOG</p>
+      <h1 data-t="title">博客与视频记录</h1>
+      <p class="subtitle" data-t="subtitle">记录日常想法、随笔与生活片段，以及陆续更新的 Vlog。</p>
+    </section>
+
+    <section class="tabs-section" aria-label="Content categories">
+      <div class="tablist" role="tablist" aria-label="Blog and Vlog filter">
+        <button type="button" role="tab" id="tab-all" aria-selected="true" tabindex="0" data-filter="all">
+          <span data-t="tabAll">全部</span><span class="tab-count" data-count="all"></span>
+        </button>
+        <button type="button" role="tab" id="tab-blog" aria-selected="false" tabindex="-1" data-filter="blog">
+          <span data-t="tabBlog">Blog 文章</span><span class="tab-count" data-count="blog"></span>
+        </button>
+        <button type="button" role="tab" id="tab-vlog" aria-selected="false" tabindex="-1" data-filter="vlog">
+          <span data-t="tabVlog">Vlog 视频</span><span class="tab-count" data-count="vlog"></span>
+        </button>
+      </div>
+
+      <div class="panels">
+        <div role="tabpanel" id="panel-all" aria-labelledby="tab-all" tabindex="0">
+          <div class="panel-inner" data-list="all"></div>
+        </div>
+        <div role="tabpanel" id="panel-blog" aria-labelledby="tab-blog" hidden>
+          <div class="panel-inner" data-list="blog"></div>
+        </div>
+        <div role="tabpanel" id="panel-vlog" aria-labelledby="tab-vlog" hidden>
+          <div class="panel-inner" data-list="vlog"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ui = {
+      zh: {
+        pageTitle: '梁国才 · 博客与 Vlog',
+        back: '← 返回简历',
+        eyebrow: 'BLOG & VLOG',
+        title: '博客与视频记录',
+        subtitle: '记录日常想法、随笔与生活片段，以及陆续更新的 Vlog。',
+        tabAll: '全部',
+        tabBlog: 'Blog 文章',
+        tabVlog: 'Vlog 视频',
+        readMore: '展开全文',
+        openExternal: '查看原文 ↗',
+        emptyAllTitle: '内容正在整理中',
+        emptyAllBody: '第一批博客与 Vlog 即将上线。',
+        emptyBlogTitle: '博客正在写作中',
+        emptyBlogBody: '很快会在这里发布第一篇文章。',
+        emptyVlogTitle: 'Vlog 筹备中',
+        emptyVlogBody: '后续录制的日常 Vlog 会直接在这里更新播放。'
+      },
+      en: {
+        pageTitle: 'Guocai Liang · Blog & Vlog',
+        back: '← Back to Resume',
+        eyebrow: 'BLOG & VLOG',
+        title: 'Blog & Vlog',
+        subtitle: 'Personal writing, thoughts, everyday moments, and upcoming vlogs.',
+        tabAll: 'All',
+        tabBlog: 'Blog',
+        tabVlog: 'Vlog',
+        readMore: 'Read full post',
+        openExternal: 'Open link ↗',
+        emptyAllTitle: 'Content coming soon',
+        emptyAllBody: 'First posts and vlogs are on the way.',
+        emptyBlogTitle: 'Blog posts in progress',
+        emptyBlogBody: 'First posts will appear here soon.',
+        emptyVlogTitle: 'Vlogs coming soon',
+        emptyVlogBody: 'Future video logs will be published right here.'
+      }
+    };
+
+    let currentLocale = localStorage.getItem('resume-locale') === 'en' ? 'en' : 'zh';
+    let allItems = [];
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = {
+      all: document.getElementById('panel-all'),
+      blog: document.getElementById('panel-blog'),
+      vlog: document.getElementById('panel-vlog')
+    };
+
+    function selectTab(filter, shouldFocus = false) {
+      for (const tab of tabs) {
+        const active = tab.dataset.filter === filter;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        if (active && shouldFocus) {
+          tab.focus();
+          tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      }
+      for (const [key, panel] of Object.entries(panels)) {
+        const active = key === filter;
+        if (active) {
+          panel.removeAttribute('hidden');
+          panel.tabIndex = 0;
+        } else {
+          panel.hidden = true;
+          panel.removeAttribute('tabindex');
+        }
+      }
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(tab.dataset.filter));
+      tab.addEventListener('keydown', (event) => {
+        let nextIndex = null;
+        if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = tabs.length - 1;
+        if (nextIndex !== null) {
+          event.preventDefault();
+          selectTab(tabs[nextIndex].dataset.filter, true);
+        }
+      });
+    });
+
+    Object.entries(panels).forEach(([key, panel]) => {
+      panel.addEventListener('beforematch', () => selectTab(key));
+    });
+
+    function pickCopy(item, locale) {
+      const primary = item[locale];
+      if (primary && (primary.title || primary.summary || (Array.isArray(primary.body) && primary.body.length))) {
+        return primary;
+      }
+      const fallback = locale === 'zh' ? item.en : item.zh;
+      return fallback || primary || {};
+    }
+
+    function buildCard(item, locale) {
+      const copy = pickCopy(item, locale);
+      const article = document.createElement('article');
+      article.className = 'card';
+
+      if (item.videoUrl || item.embedUrl) {
+        const media = document.createElement('div');
+        media.className = 'card-media';
+        if (item.videoUrl) {
+          const video = document.createElement('video');
+          video.controls = true;
+          video.preload = 'metadata';
+          if (item.poster) video.poster = item.poster;
+          video.src = item.videoUrl;
+          media.appendChild(video);
+        } else if (item.embedUrl) {
+          const iframe = document.createElement('iframe');
+          iframe.src = item.embedUrl;
+          iframe.title = copy.title || 'Vlog';
+          iframe.loading = 'lazy';
+          iframe.allowFullscreen = true;
+          media.appendChild(iframe);
+        }
+        article.appendChild(media);
+      }
+
+      const header = document.createElement('header');
+      header.className = 'card-header';
+      const badge = document.createElement('span');
+      badge.className = item.type === 'vlog' ? 'badge badge-vlog' : 'badge';
+      badge.textContent = item.type === 'vlog' ? 'VLOG' : 'BLOG';
+      header.appendChild(badge);
+      if (item.date) {
+        const time = document.createElement('time');
+        time.dateTime = item.date;
+        time.textContent = item.date;
+        header.appendChild(time);
+      }
+      article.appendChild(header);
+
+      const h3 = document.createElement('h3');
+      h3.textContent = copy.title || '';
+      article.appendChild(h3);
+
+      if (copy.summary) {
+        const p = document.createElement('p');
+        p.className = 'card-summary';
+        p.textContent = copy.summary;
+        article.appendChild(p);
+      }
+
+      if (Array.isArray(copy.body) && copy.body.length > 0) {
+        const details = document.createElement('details');
+        details.className = 'card-body';
+        const summary = document.createElement('summary');
+        summary.textContent = ui[locale].readMore;
+        details.appendChild(summary);
+        const bodyWrap = document.createElement('div');
+        bodyWrap.className = 'body-paragraphs';
+        for (const para of copy.body) {
+          const p = document.createElement('p');
+          p.textContent = para;
+          bodyWrap.appendChild(p);
+        }
+        details.appendChild(bodyWrap);
+        article.appendChild(details);
+      }
+
+      if ((Array.isArray(item.tags) && item.tags.length > 0) || item.url) {
+        const footer = document.createElement('footer');
+        footer.className = 'card-footer';
+        for (const tag of item.tags || []) {
+          const span = document.createElement('span');
+          span.className = 'tag';
+          span.textContent = '#' + tag;
+          footer.appendChild(span);
+        }
+        if (item.url) {
+          const link = document.createElement('a');
+          link.className = 'ext-link';
+          link.href = item.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = ui[locale].openExternal;
+          footer.appendChild(link);
+        }
+        article.appendChild(footer);
+      }
+
+      return article;
+    }
+
+    function renderLists() {
+      const dict = ui[currentLocale];
+      const byFilter = {
+        all: allItems,
+        blog: allItems.filter((item) => item.type === 'blog'),
+        vlog: allItems.filter((item) => item.type === 'vlog')
+      };
+      const emptyCopy = {
+        all: [dict.emptyAllTitle, dict.emptyAllBody],
+        blog: [dict.emptyBlogTitle, dict.emptyBlogBody],
+        vlog: [dict.emptyVlogTitle, dict.emptyVlogBody]
+      };
+
+      for (const [filter, items] of Object.entries(byFilter)) {
+        const countEl = document.querySelector(`[data-count="${filter}"]`);
+        if (countEl) countEl.textContent = `(${items.length})`;
+        const container = document.querySelector(`[data-list="${filter}"]`);
+        if (!container) continue;
+        container.replaceChildren();
+        if (items.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          const strong = document.createElement('strong');
+          strong.textContent = emptyCopy[filter][0];
+          const text = document.createElement('span');
+          text.textContent = emptyCopy[filter][1];
+          empty.append(strong, text);
+          container.appendChild(empty);
+        } else {
+          for (const item of items) {
+            container.appendChild(buildCard(item, currentLocale));
+          }
+        }
+      }
+    }
+
+    function applyLocale(locale) {
+      currentLocale = locale === 'en' ? 'en' : 'zh';
+      localStorage.setItem('resume-locale', currentLocale);
+      const dict = ui[currentLocale];
+      document.documentElement.lang = currentLocale === 'zh' ? 'zh-CN' : 'en';
+      document.title = dict.pageTitle;
+      document.querySelectorAll('[data-t]').forEach((node) => {
+        const value = dict[node.dataset.t];
+        if (value) node.textContent = value;
+      });
+      document.querySelectorAll('[data-locale]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.locale === currentLocale));
+      });
+      renderLists();
+    }
+
+    document.querySelectorAll('[data-locale]').forEach((btn) => {
+      btn.addEventListener('click', () => applyLocale(btn.dataset.locale));
+    });
+
+    fetch('/api/blog/posts', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { items: [] }))
+      .then((data) => {
+        allItems = Array.isArray(data.items) ? data.items : [];
+        applyLocale(currentLocale);
+      })
+      .catch(() => {
+        allItems = [];
+        applyLocale(currentLocale);
+      });
+  </script>
+</body>
+</html>

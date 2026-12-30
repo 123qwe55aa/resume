@@ -25,9 +25,22 @@ def validate_content(data):
         if type(link['version']) is not int or not 1<=link['version']<=999999999:raise InvalidContent('Version must be a positive integer')
         if not isinstance(link['url'],str) or len(link['url'])>2048:raise InvalidContent('Invalid download URL')
         p=urlsplit(link['url'])
-        if p.scheme!='https' or p.netloc!='cdn.tobyleons.xyz' or not p.path.startswith('/general/') or not p.path.lower().endswith('.pptx') or p.query or p.fragment or any(c.isspace() for c in link['url']):
-            raise InvalidContent('Download must be an HTTPS CDN /general/ PPTX URL, without query or fragment')
+        if p.scheme!='https' or p.netloc!='cdn.tobyleons.xyz' or not p.path.startswith('/general/') or not p.path.lower().endswith(('.pptx','.pdf')) or p.query or p.fragment or any(c.isspace() for c in link['url']):
+            raise InvalidContent('Download must be an HTTPS CDN /general/ PDF or PPTX URL, without query or fragment')
     return data
 
 def download_urls(data):
     return {lang:link['url']+'?'+urlencode({'v':link['version']}) for lang,link in data['downloads'].items()}
+
+def alt_download_urls(data):
+    out={}
+    for lang,link in data['downloads'].items():
+        u=link['url']
+        if u.lower().endswith('.pdf'):
+            alt=u[:-4]+'.pptx'
+        elif u.lower().endswith('.pptx'):
+            alt=u[:-5]+'.pdf'
+        else:
+            alt=u
+        out[lang]=alt+'?'+urlencode({'v':link['version']})
+    return out

@@ -1,18 +1,100 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>内容工作台 · Toby</title><link rel="stylesheet" href="/static/admin.css"><script defer src="/static/admin.js"></script></head>
 <body data-signed-in="{{ 'true' if signed_in else 'false' }}">
-<header><a href="/" class="brand">Toby<span>CONTENT STUDIO / 01</span></a><a href="/" target="_blank" rel="noopener">查看首页 ↗</a></header>
+<header><a href="/" class="brand">Toby<span>CONTENT STUDIO / 01</span></a><div class="header-links"><a href="/" target="_blank" rel="noopener">查看首页 ↗</a><a href="/blog/" target="_blank" rel="noopener">查看博客 ↗</a></div></header>
 <main>
-<section id="loginPanel" {% if signed_in %}hidden{% endif %} class="login-panel"><p class="eyebrow">PRIVATE WORKSPACE</p><h1>让内容<br>跟上近况。</h1><p>管理首页文案与简历下载链接。</p><form id="loginForm"><label for="password">管理员密码</label><input id="password" type="password" autocomplete="current-password" required maxlength="1024"><button class="primary">登录工作台 →</button></form></section>
+<section id="loginPanel" {% if signed_in %}hidden{% endif %} class="login-panel"><p class="eyebrow">PRIVATE WORKSPACE</p><h1>让内容<br>跟上近况。</h1><p>管理首页文案、博客与 Vlog，以及自动化 API Token。</p><form id="loginForm"><label for="password">管理员密码</label><input id="password" type="password" autocomplete="current-password" required maxlength="1024"><button class="primary">登录工作台 →</button></form></section>
 <section id="workspace" {% if not signed_in %}hidden{% endif %}>
-<div class="page-heading"><div><p class="eyebrow">RESUME / EDITORIAL DESK</p><h1>内容工作台<span>中 / EN</span></h1></div><button id="logout">退出登录</button></div>
+<div class="page-heading"><div><p class="eyebrow">RESUME / BLOG &amp; VLOG / API</p><h1>内容工作台<span>中 / EN</span></h1></div><button id="logout">退出登录</button></div>
+<div class="mode-tabs" role="tablist" aria-label="工作区切换">
+  <button type="button" role="tab" data-mode="resume" aria-selected="true">简历内容</button>
+  <button type="button" role="tab" data-mode="blog" aria-selected="false">博客 &amp; Vlog</button>
+  <button type="button" role="tab" data-mode="tokens" aria-selected="false">API Token</button>
+</div>
+
+<div id="resumePanel" role="tabpanel">
 <div class="action-bar"><div><span class="status-dot"></span><strong id="stateLabel">读取内容…</strong><span id="revisionLabel"></span></div><div class="actions"><button id="save">保存草稿</button><a class="button" href="/admin/preview" target="_blank" rel="noopener">预览草稿 ↗</a><button id="publish" class="primary">发布到首页</button></div></div>
 <p class="guide">保存草稿不会改变公开首页。预览显示已保存的草稿；发布后首页立即更新，无需重新部署。</p>
 <div class="editor-layout"><aside><label for="search">查找字段</label><input id="search" type="search" placeholder="字段名或文案…"><nav id="groups" aria-label="内容分组"></nav></aside><section><div class="section-heading"><h2 id="groupTitle"></h2><span id="fieldCount"></span></div><div class="column-head"><span>中文 · zh</span><span>English · en</span></div><div id="fields"></div></section></div>
 <section class="history"><div><p class="eyebrow">PUBLISHED ARCHIVE</p><h2>发布记录</h2><p>恢复会立即更新公开首页，并将草稿替换为所选版本。</p></div><div id="historyList"></div></section>
+</div>
+
+<div id="blogPanel" role="tabpanel" hidden>
+  <div class="action-bar">
+    <div><span class="status-dot"></span><strong id="blogStatus">博客与 Vlog 管理</strong><span id="blogCount"></span></div>
+    <div class="actions"><button id="newBlogBtn" type="button" class="primary">+ 新建文章 / Vlog</button><a class="button" href="/blog/" target="_blank" rel="noopener">打开博客页 ↗</a></div>
+  </div>
+  <p class="guide">保存后立即同步到 SQLite 与公开博客页（勾选「公开发布」即可对外展示，取消勾选则保存为草稿），无需重新部署。</p>
+  <div class="blog-layout">
+    <aside class="blog-sidebar">
+      <div id="blogList" class="blog-list"></div>
+    </aside>
+    <section class="blog-editor">
+      <div class="section-heading"><h2 id="blogFormTitle">新建文章 / Vlog</h2><button id="deleteBlogBtn" type="button" class="danger" hidden>删除此条</button></div>
+      <form id="blogForm" class="blog-form">
+        <div class="form-row-3">
+          <label>类型
+            <select id="blogType">
+              <option value="blog">Blog 文章</option>
+              <option value="vlog">Vlog 视频</option>
+            </select>
+          </label>
+          <label>日期<input id="blogDate" type="date" required></label>
+          <label class="checkbox-label"><input id="blogPublished" type="checkbox" checked> 公开发布（不勾选则为草稿）</label>
+        </div>
+        <label>标签（用逗号分隔，例如：日常, 随笔, Vlog）<input id="blogTags" type="text" placeholder="Blog, 日常"></label>
+        <div class="field-inputs">
+          <div>
+            <label>中文标题<input id="blogTitleZh" type="text" placeholder="输入中文标题"></label>
+            <label>中文摘要<textarea id="blogSummaryZh" rows="3" placeholder="列表页显示的简短摘要"></textarea></label>
+            <label>中文正文（空行分段）<textarea id="blogBodyZh" rows="8" placeholder="正文内容，段落之间留一个空行"></textarea></label>
+          </div>
+          <div>
+            <label>English Title（选填）<input id="blogTitleEn" type="text" placeholder="Optional English title"></label>
+            <label>English Summary（选填）<textarea id="blogSummaryEn" rows="3" placeholder="Optional summary"></textarea></label>
+            <label>English Body（选填，空行分段）<textarea id="blogBodyEn" rows="8" placeholder="Optional body paragraphs"></textarea></label>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <label>外部链接 URL（选填，例如公众号/原文链接）<input id="blogUrl" type="url" placeholder="https://..."></label>
+          <label>Vlog 视频直链 MP4（选填，例如 CDN 地址）<input id="blogVideoUrl" type="url" placeholder="https://cdn.tobyleons.xyz/...mp4"></label>
+        </div>
+        <div class="form-row-2">
+          <label>Vlog 嵌入链接 Embed URL（选填，B站/YouTube iframe 地址）<input id="blogEmbedUrl" type="url" placeholder="https://player.bilibili.com/..."></label>
+          <label>视频封面图 Poster URL（选填）<input id="blogPoster" type="url" placeholder="https://...jpg"></label>
+        </div>
+        <div class="actions">
+          <button type="submit" id="saveBlogBtn" class="primary">保存并生效</button>
+          <button type="button" id="resetBlogBtn">重置表单</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<div id="tokensPanel" role="tabpanel" hidden>
+  <div class="action-bar">
+    <div><span class="status-dot"></span><strong>自动化管理 API Token</strong></div>
+  </div>
+  <p class="guide">使用 Bearer Token 可通过脚本或 Agent 自动发布、编辑、删除 Blog / Vlog，无需登录网页或重新部署。Token 明文仅在创建时显示一次，请妥善保存；Token 仅限操作博客接口，不可管理其他 Token。</p>
+  <form id="tokenForm" class="token-create">
+    <label for="tokenName">Token 名称（例如：Obsidian 脚本 / CLI / Agent）</label>
+    <div class="token-create-row">
+      <input id="tokenName" type="text" required maxlength="80" placeholder="例如：CLI 自动发博客">
+      <button type="submit" class="primary">生成 Token</button>
+    </div>
+  </form>
+  <div id="newTokenBox" class="token-reveal" hidden>
+    <p class="eyebrow">ONLY SHOWN ONCE — COPY NOW</p>
+    <div class="token-value-row"><code id="newTokenValue"></code><button type="button" id="copyTokenBtn">复制 Token</button></div>
+    <pre id="tokenCurlExample"></pre>
+  </div>
+  <div class="section-heading" style="margin-top:28px"><h2>已有 Token</h2><span id="tokenCount"></span></div>
+  <div id="tokenList"></div>
+</div>
 </section>
 <p id="message" role="status" aria-live="polite"></p>
 </main>
 <dialog id="confirmDialog"><form method="dialog"><p class="eyebrow">REVIEW BEFORE APPLYING</p><h2 id="confirmTitle"></h2><p id="confirmText"></p><div class="dialog-actions"><button value="cancel">取消</button><button value="confirm" class="primary">确认</button></div></form></dialog>
-<footer>CONTENT IS A LIVING DOCUMENT.<span>单管理员 / 双语内容 / 版本记录</span></footer>
+<footer>CONTENT IS A LIVING DOCUMENT.<span>单管理员 / 双语内容 / Blog &amp; Vlog / API Token</span></footer>
 </body></html>

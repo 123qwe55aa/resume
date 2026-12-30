@@ -1,0 +1,22 @@
+services:
+  resume:
+    image: toby-resume:f122656
+    pull_policy: never
+    build:
+      context: /opt/toby-webapps/releases/resume-f122656
+      dockerfile: Dockerfile.offline
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+      COOKIE_SECURE: ${COOKIE_SECURE}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS}
+      DATABASE_PATH: ${DATABASE_PATH}
+    volumes:
+      - /opt/toby-webapps/data/resume:/data
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s

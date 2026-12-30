@@ -5,7 +5,9 @@ RUN pip install --no-cache-dir -r requirements.txt && useradd --uid 10001 --crea
 COPY app/ ./app/
 COPY migrations/ ./migrations/
 COPY stl/ ./stl/
+COPY blog/ ./blog/
 COPY icon-hop/ ./icon-hop/
+COPY scrap-heart/ ./scrap-heart/
 COPY index-trade.html ./
 USER resume
 ENV DATABASE_PATH=/data/site.sqlite3 COOKIE_SECURE=1

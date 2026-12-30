@@ -20,6 +20,12 @@ button:focus-visible{outline:4px solid #17324a;outline-offset:3px}
 h1{font-size:42px;line-height:1.05;font-weight:600;margin:0 0 6px}
 p{margin:0 0 14px}
 #go{width:100%;font-size:20px}
+#stats{width:100%;margin:0 0 12px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#stats th{font-weight:500;font-size:15px}
+#stats td{font-weight:600;font-size:22px;padding:1px 0}
+#stats th:first-child{text-align:left;font-size:17px}
+#picks button{width:100%;margin-top:8px;padding:8px 14px;line-height:1.25}
+#picks small{display:block;font-weight:500;font-size:14px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -29,6 +35,8 @@ p{margin:0 0 14px}
 <div id="panel"><div id="card">
   <h1 id="ttl">Icon Hop</h1>
   <p id="msg">Jump from icon to icon and get Pip to the top. Every app does something when you land on it.</p>
+  <table id="stats" hidden><tr><td></td><th scope="col">This run</th><th scope="col">Best</th></tr><tr><th scope="row">Score</th><td id="st0"></td><td id="st1"></td></tr><tr><th scope="row">Pages</th><td id="st2"></td><td id="st3"></td></tr></table>
+  <div id="picks" hidden></div>
   <button id="go">Start climbing</button>
 </div></div>
 
@@ -41,7 +49,19 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const H = 800, COL = 364, DOCK = 700, GOAL = 100, ROW = 100, T = 62;   // screen height, play width, dock top, finish line, row step, icon size
 const GRAV = 1900, HOP = 700, LEAP = 945, DOUBLE = 640, KICK = 800, SPRING = 1010;
 const RUN = 390, TAP = .17, FULL = .42, GLIDE_FALL = 70, GLIDE_TIME = 1.6, STEP = 1 / 120;
-const BOSS_EVERY = 3, BOSS_WAIT = 2.2, BOSS_SPEED = 22, BOSS_FASTER = 4, BOSS_MAX = 44, BOSS_PUSH = 55, BOSS_MERCY = .8, LOOSE = 1.2, LOOSE_BOSS = 1.9, LIVES = 3;   // speed in px/s, extra speed per boss, px pushed down per badge, slow-down after each catch; seconds before a Loose icon drops
+const BOSS_EVERY = 3, BOSS_WAIT = 2.2, BOSS_SPEED = 28, BOSS_FASTER = 6, BOSS_MAX = 64, BOSS_LATE = 3, BOSS_TOP = 100, BOSS_PUSH = 46, BOSS_MERCY = .8, LOOSE = 1.5, LOOSE_BOSS = 1.9, LIVES = 3, FULL_BONUS = 5;   // speed in px/s, extra speed per boss up to BOSS_MAX, then BOSS_LATE per boss up to BOSS_TOP, px pushed down per badge, slow-down after each catch; seconds before a Loose icon drops; badges for clearing a boss with full hearts
+const ZOOM_MIN = .8;   // the furthest the screen zooms out to keep Pip in view
+const COMBO_TIME = 2, COMBO_STEP = 4, COMBO_TOP = 4, DONE = 2.4;   // seconds Pip may stand still before a combo ends, links per extra multiplier, highest multiplier before power-ups; seconds the page score shows
+const CREEP_FROM = 3, AD_FROM = 3, AD_BOSS_FROM = 11, AD_WARN = 1.1, AD_W = 76, AD_H = 28;   // pages count from 0: first page where being slow wakes the boss, first with pop-ups, first boss page with them; pop-up warning in seconds, size
+const LUNGE = 80, LUNGE_WARN = 1, LUNGE_EVERY = 6;   // boss lunge, from the second boss on: px, seconds of warning, seconds between
+/* Tricks: name and points. They are paid when Pip lands on an icon for the first time on this page, times the combo. */
+const TRICK = { leap: ['Leap', 30], double: ['Double', 30], kick: ['Wall kick', 70], glide: ['Glide', 40], spring: ['Boing', 25], lift: ['Updraft', 25], chat: ['Chat hop', 40],
+  ride: ['Ride', 25], pose: ['Photo pose', 60], skip: ['Row skip', 60], close: ['Close call', 80], pop: ['Pop-up pop', 100] };
+/* Power-ups: pick one after each boss, up to UP_MAX levels each, for this run only. */
+const UP_MAX = 3, UPS = {
+  legs: ['Spring legs', 'Every jump goes higher'], leaf: ['Big leaf', 'Faster in the air, longer glides'], grip: ['Sticky feet', 'Easier landings, better wall climbs'],
+  clean: ['Deep clean', 'Badges push the boss further and score more'], show: ['Showtime', 'Combos last longer and go higher'],
+};
 
 /* Pages, top row first. Letters are icons, listed in KIND below. t slides along its whole row. */
 const PAGES = [
@@ -50,7 +70,7 @@ const PAGES = [
   ['.l..', 't...', '..b.', 'c..x', '.m..'],
   ['f..k', '....', '.w..', 'x..x', '..p.'],
   ['..x.', 't...', 'm..c', 't...', '.b..'],
-  ['x..w', '.x..', 't...', '....', 'm..b'],
+  ['x..w', '.x.k', 't...', '....', 'm..b'],
 ];
 const KIND = {
   l: ['Garden', '#35b88f'], k: ['Aquarium', '#3d8bfd'], m: ['Music', '#ef5da8'], w: ['Weather', '#48b6e8'],
@@ -63,66 +83,113 @@ const HINTS = [['hop', 'Tap an icon to hop to it'], ['leap', 'Hold, then let go:
 const NOTES = [262, 294, 330, 392, 440, 523, 587, 659];
 
 let W = 370, S = 1, X0 = 3, mode = 'attract', paused = false, sound = true, now = 0;
-let page = 0, badges = 0, jumps = 0, clock = 0, doneT = 0, slide = 0, slow = 0, flash = 0, shake = 0, freeze = 0;
+let page = 0, badges = 0, jumps = 0, clock = 0, doneT = 0, slide = 0, slow = 0, flash = 0, shake = 0;
 let best = 0; try { best = +localStorage.getItem('iconhop.page') || 0 } catch {}
 let boss = null, gulp = 0, kept = 0, tries = 0, lives = LIVES, icons = [], old = [], dockIcons = [], parts = [], waves = [], trail = [], words = [], snaps = [], p, held = false, fx = 0, fy = 0, heldT = 0, did = new Set(), keyX = 0, camX = 0, camY = 0, camZ = 1;
+let ptr = null, layout = [], heartT = 0, heartUp = false, bosses = 0, oldBest = 0, played = false, testing = false, botMiss = 0, overAt = -1e4;
+const noUps = () => ({ legs: 0, leaf: 0, grip: 0, clean: 0, show: 0 }), noPts = () => ({ tricks: 0, badges: 0, lands: 0, falls: 0 });
+let bestScore = 0, oldScore = 0; try { bestScore = +localStorage.getItem('iconhop.score') || 0 } catch {}
+let score = 0, pts = noPts(), last = null, grades = '', chain = 0, comboT = 0, topMult = 1, lastFlight = [], pageT = 0;   // pts: this page only, so a restart loses it
+let grown = noUps(), choosing = false, pickAt = 0, noGrow = false, ads = [], adT = 0, gold = null, tipS = '', tipT = 0;
+const jumpUp = () => 1 + .04 * grown.legs, airRun = () => RUN * (1 + .07 * grown.leaf), glideMax = () => GLIDE_TIME + .5 * grown.leaf, reachW = o => o.w / 2 + 11 + 4 * grown.grip;
+const comboMax = () => COMBO_TIME + .6 * grown.show, multOf = () => Math.min(COMBO_TOP + grown.show, 1 + Math.floor(chain / COMBO_STEP)), badgePts = () => 25 + 10 * grown.clean;
 
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 const mix = (a, b, t) => a + (b - a) * t, lim = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------- sound ---------- */
-let ac, master;
-function audio() {
-  ac ||= new (window.AudioContext || window.webkitAudioContext)();
-  if (!master) {
-    const comp = ac.createDynamicsCompressor();
-    comp.threshold.value = -6; comp.knee.value = 6; comp.ratio.value = 4;
-    master = ac.createGain(); master.gain.value = 1;
-    master.connect(comp).connect(ac.destination);
+let ac, master, asked = 0;
+function audio() {   // makes or wakes the sound output; browsers only allow it during a tap, click or key press
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  if (!ac || ac.state === 'closed') {
+    ac = new AC(); ac.onstatechange = soundLabel;
+    const comp = ac.createDynamicsCompressor(), soft = ac.createWaveShaper(), curve = new Float32Array(1025);
+    comp.threshold.value = -9; comp.knee.value = 6; comp.ratio.value = 6; comp.attack.value = .002; comp.release.value = .12;
+    for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a < .7 ? a : .7 + .25 * Math.tanh((a - .7) / .25)) }   // rounds peaks off below full scale, so nothing clips
+    soft.curve = curve; master = ac.createGain(); master.gain.value = .9;
+    master.connect(comp).connect(soft).connect(ac.destination);
   }
-  if (ac.state === 'suspended') ac.resume();
+  if (ac.state !== 'running') ac.resume()?.catch?.(() => {});
   return ac;
 }
+function wake() { if (!sound) return; try { audio() } catch (e) { console.warn('Icon Hop audio error:', e) } asked ||= performance.now(); soundLabel(); setTimeout(soundLabel, 900) }
+function soundLabel() {   // the button always says what is really happening
+  const blocked = sound && asked && performance.now() - asked > 800 && ac?.state !== 'running';
+  $('snd').textContent = !sound ? 'Sound off' : !blocked ? 'Sound on' : ac ? 'Tap for sound' : 'No sound here'; $('snd').setAttribute('aria-pressed', sound && !blocked);
+}
 function tone(f, to, d = .14, type = 'triangle', v = .11, wait = 0) {
-  if (!sound || mode !== 'play') return;
+  if (!sound || testing || mode === 'attract') return;
   try {
-    const ctx = audio(), o = ctx.createOscillator(), a = ctx.createGain(), t = ctx.currentTime + wait, end = Math.max(d, .05);
-    const peak = Math.min(.75, v * 4);
-    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + end);
-    a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(peak, t + .006); a.gain.exponentialRampToValueAtTime(.001, t + end);
-    o.connect(a).connect(master); o.start(t); o.stop(t + end + .01);
+    const ctx = audio(); if (!ctx || ctx.state !== 'running') return;   // asleep: skip it, so effects never pile up and burst out later
+    const voice = (f, to, type, peak) => {
+      const o = ctx.createOscillator(), a = ctx.createGain(), t = ctx.currentTime + wait, end = Math.max(d, .06);
+      o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + end);
+      a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(peak, t + .006); a.gain.exponentialRampToValueAtTime(.001, t + end);
+      o.connect(a).connect(master); o.start(t); o.stop(t + end + .01);
+    }, peak = Math.min(.75, v * 4);
+    voice(f, to, type, peak);
+    if (Math.min(f, to) < 260) voice(f * 3, to * 3, 'triangle', peak * .45);   // small speakers cannot play low notes: add a higher copy
   } catch (e) { console.warn('Icon Hop audio error:', e) }
 }
 
 /* ---------- pages ---------- */
 const colX = c => 46 + c * 90.67;
+/* How many points of difficulty a random page gets. The set pages are worth 4 to 5.
+   Lone icon, Travel row or Loose icon: 1. Empty row or lone Loose icon: 2. Each page is a bit easier right after a boss and on it. */
+const ramp = n => lim((n - 3) / 15, 0, 1);   // 0 on page 4, 1 from page 19: sets Travel speed, Loose time and pop-ups
+const sway = () => 1.15 + .45 * ramp(page), limit = n => lim(30 - (n - 3) * .6, 20, 30) + tries * 6;   // Travel speed; seconds until the speed bonus is gone and the boss wakes
+function budget(n) { const d = lim((n - 6) / 9, 0, 1), at = (n + 1) % BOSS_EVERY; return Math.round(5 + 2.2 * d) - (at === 1 ? 1 : 0) - (at === 0 && d > .3 ? 1 : 0) }
+const STEADY = 'lkmwpbfc';
 function randomPage(n = 6) {
-  const d = lim((n - 6) / 18, 0, 1);  // gentle difficulty ramp from page 7 to 25+
-  const pool = d < .4 ? 'lkmwpbfctx' : 'lkmwpbfcxxt';
-  const rows = []; let blank = true;
-  for (let r = 0; r < 5; r++) {
-    if (!blank && r > 0 && r < 4 && Math.random() < .12 + .14 * d) { rows.push('....'); blank = true; continue }
-    blank = false;
-    if (Math.random() < .18 + .08 * d) { rows.push('t...'); continue }
-    const a = ['.', '.', '.', '.'], c = Math.random() * 4 | 0; a[c] = pick(pool);
-    if (Math.random() < .68 - .22 * d) a[(c + 2) % 4] = pick(pool);
-    rows.push(a.join(''));
+  for (let i = 0; i < 60; i++) { const rows = tryPage(budget(n)); if (rows && fair(rows)) return rows }
+  return ['.l..', 'k..m', '.b..', 'w..f', '.p..'];
+}
+function tryPage(left) {   // start with two safe icons in every row, then spend the points
+  const kind = Array(5).fill('two'), near = (r, k) => kind[r - 1] === k || kind[r + 1] === k;
+  for (let i = 0; i < 80 && left > 0; i++) {
+    const r = Math.random() * 5 | 0, k = pick(left > kind.filter(k => k === 'two').length ? ['empty', 'alone'] : ['one', 'one', 'loose', 'travel', 'empty', 'alone']);
+    if (kind[r] !== 'two') continue;
+    if (k === 'empty' && (left < 2 || r === 0 || r === 4 || kind.includes('empty') || near(r, 'alone') || near(r, 'travel'))) continue;
+    if (k === 'alone' && (left < 2 || r === 0 || kind.includes('alone') || near(r, 'empty') || near(r, 'travel'))) continue;
+    if (k === 'travel' && (near(r, 'travel') || near(r, 'empty') || near(r, 'alone'))) continue;
+    kind[r] = k; left -= k === 'empty' || k === 'alone' ? 2 : 1;
   }
-  return rows;
+  if (left) return null;   // did not fit: try another page
+  return kind.map(k => {
+    if (k === 'empty') return '....'; if (k === 'travel') return 't...';
+    const a = ['.', '.', '.', '.'], c = Math.random() * 4 | 0; a[c] = k === 'alone' ? 'x' : pick(STEADY);
+    if (k === 'two' || k === 'loose') a[(c + 2) % 4] = k === 'loose' ? 'x' : pick(STEADY.replace(a[c], ''));
+    return a.join('');
+  });
+}
+function fair(rows) {   // from every icon, a single jump must reach the next row with icons: 3 columns away at most, or 2 across an empty row
+  let gap = 1, below = null;
+  for (let r = 4; r >= 0; r--) {
+    const cols = [...rows[r]].flatMap((k, c) => k === '.' ? [] : k === 't' ? [0, 1, 2, 3] : [c]);
+    if (!cols.length) { gap++; continue }
+    if (below && !below.every(b => cols.some(c => Math.abs(b - c) <= (gap > 1 ? 2 : 3)))) return false;
+    below = cols; gap = 1;
+  }
+  return true;
 }
 const body = (k, x, y) => ({ k, x, y, hx: x, ox: 0, oy: 0, vx: 0, vy: 0, rot: 0, vr: 0, sq: 0, vs: 0, ph: rnd(0, 6), act: 0, drop: 0, fall: 0, gone: 0, badge: false, w: T });
-function build(n) {
-  icons = [];
-  (PAGES[n] || randomPage(n)).forEach((row, i) => [...row].forEach((k, c) => {
+const bossSpeed = i => { const v = BOSS_SPEED + BOSS_FASTER * i; return v <= BOSS_MAX ? v : Math.min(BOSS_TOP, BOSS_MAX + (v - BOSS_MAX) / BOSS_FASTER * BOSS_LATE) };   // i: bosses before this one
+const newBoss = (v, lunge = 0, creep = false) => ({ y: H + 30, push: 0, t: 0, v: v * BOSS_MERCY ** tries, sq: 0, vs: 0, out: 0, lunge, creep, tell: 0, up: 0, back: 0, next: 3 });   // creep: woken by a slow climb, not a real boss page
+function build(n, again) {   // again: the same page once more, after losing a heart
+  icons = []; if (!again) layout = PAGES[n] || randomPage(n);
+  layout.forEach((row, i) => [...row].forEach((k, c) => {
     if (k === '.') return;
     const o = body(k, colX(c), 200 + i * ROW); o.badge = Math.random() < .55 || k === 'f'; icons.push(o);
   }));
-  boss = null; gulp = 0;
-  if ((n + 1) % BOSS_EVERY === 0) { boss = { y: H + 30, push: 0, t: 0, v: Math.min(BOSS_MAX, BOSS_SPEED + BOSS_FASTER * ((n + 1) / BOSS_EVERY - 1)) * BOSS_MERCY ** tries, sq: 0, vs: 0, out: 0 }; icons.forEach(o => { o.badge = true }) }
+  boss = null; gulp = 0; pts = noPts(); pageT = 0; ads = []; adT = 3;
+  if ((n + 1) % BOSS_EVERY === 0) { const i = (n + 1) / BOSS_EVERY - 1; boss = newBoss(bossSpeed(i), i && Math.min(130, LUNGE + 8 * (i - 1))); icons.forEach(o => { o.badge = true }) }
+  // a gold badge floats in an empty outer slot: off the direct route, so it is a choice
+  const free = layout.flatMap((row, i) => row.includes('t') ? [] : [0, 3].filter(c => row[c] === '.').map(c => ({ x: c ? COL - 26 : 26, y: 225 + i * ROW }))); gold = n && free.length ? pick(free) : null;
   dockIcons = [0, 1, 2, 3].map(c => Object.assign(body('lkwm'[c], colX(c), DOCK + 11), { dock: true }));
 }
-function spot() { p = { x: COL / 2, y: DOCK, vx: 0, vy: 0, on: true, plat: null, air: true, tx: null, charge: -1, cling: 0, glide: GLIDE_TIME, gliding: false, lift: 0, sq: 0, vs: 0, spin: 0, face: 1, kind: 'hop', coyote: 0 } }
-function reset(n = 0) { page = n; tries = kept = badges = jumps = clock = doneT = slide = slow = flash = shake = 0; lives = LIVES; camZ = 1; parts = []; waves = []; trail = []; words = []; snaps = []; old = []; held = false; build(n); spot() }
+function spot() { p = { x: COL / 2, y: DOCK, vx: 0, vy: 0, on: true, plat: null, air: true, tx: null, charge: -1, cling: 0, wall: 0, grip: 1, flight: [], glide: glideMax(), gliding: false, lift: 0, sq: 0, vs: 0, spin: 0, face: 1, kind: 'hop', coyote: 0 } }
+function reset(n = 0) { page = n; tries = kept = badges = jumps = clock = doneT = slide = slow = flash = shake = 0; lives = LIVES; camZ = 1; ptr = null; heartT = bosses = 0; parts = []; waves = []; trail = []; words = []; snaps = []; old = []; held = false;
+  score = chain = comboT = tipT = 0; topMult = 1; last = null; grades = ''; lastFlight = []; grown = noUps(); choosing = false; build(n); spot() }
 
 /* ---------- effects ---------- */
 function puff(n, x, y, o = {}) {
@@ -132,19 +199,75 @@ function puff(n, x, y, o = {}) {
   }
 }
 function wave(x, y, pow, c = '#fff') { waves.push({ x, y, r: 0, pow, c }) }
-function say(s, x, y, c = '#fff') { words.push({ s, x, y, t: .9, c }) }
+function say(s, x, y, c = '#fff', z = 23) { words.push({ s, x, y, t: .9, c, z }) }
+function tip(id, s) { if (mode === 'play' && !did.has(id)) { did.add(id); tipS = s; tipT = 5 } }   // explains a new thing once, at the bottom
+
+/* ---------- tricks, combo and score ---------- */
+function trick(k) { if (TRICK[k] && p.flight.filter(f => f === k).length < (k === 'kick' ? 3 : 1)) p.flight.push(k) }
+function endCombo(quiet) { if (!quiet && multOf() > 1) { say('Combo over', p.x, p.y - 62, '#ffd7d9', 18); tone(330, 200, .14, 'triangle', .06) } chain = comboT = 0; lastFlight = [] }
+function pay(o, from) {   // on every landing. o: the icon, {} for the finish bar, null for the dock
+  const f = p.flight; p.flight = []; pts.lands++;
+  if (!o) { pts.falls++; endCombo(); return }
+  const src = o.k === 'o' ? o.from : o, key = o.k === 'o' ? 'paidChat' : 'paid';   // each icon and its bubble pay once per page, so jumping in place earns nothing
+  if (src[key]) return; src[key] = true;
+  if (o.k === 'p' && f.some(k => k === 'double' || k === 'kick' || k === 'glide')) f.push('pose');
+  if (o.k === 'o') f.push('chat'); if (o.k === 't') f.push('ride'); if (from - p.y >= 190) f.push('skip');
+  const kinds = [...new Set(f)], had = multOf(); let n = 10;
+  f.forEach((k, i) => { n += TRICK[k][1] * (f.indexOf(k) < i ? .5 : 1) * (lastFlight.includes(k) ? .5 : 1) });   // the same trick again is worth half: variety pays
+  if (kinds.length > 2) n *= 1.5;
+  chain += kinds.some(k => !lastFlight.includes(k)) ? 2 : 1; lastFlight = kinds; comboT = comboMax();
+  const m = multOf(); topMult = Math.max(topMult, m); n = Math.round(n * m / 5) * 5; pts.tricks += n;
+  if (!kinds.length || !o.k) return;
+  if (kinds.length > 2) say(kinds.length > 4 ? 'Unreal!' : kinds.length > 3 ? 'Show-off!' : 'Stylish!', p.x, p.y - 118, '#ff9fd0', 27);
+  say(kinds.slice(0, 3).map(k => TRICK[k][0]).join(' + '), p.x, p.y - 94, '#fff', 18); say(`+${n}${m > 1 ? ` ×${m}` : ''}`, p.x, p.y - 70, '#ffd43b', 21 + m * 1.5);
+  if (m > had) { wave(p.x, p.y - 20, 120, '#ffd43b'); tip('combo', 'Keep moving to hold your combo') } tone(500 + 90 * m, 750 + 135 * m, .16, 'triangle', .07, .07);
+}
+const speedLeft = () => lim(1 - (pageT - 5) / (limit(page) - 5), 0, 1);
+function scorePage() {
+  const par = layout.filter(r => /[^.]/.test(r)).length + 1, r5 = v => Math.round(v / 5) * 5;   // par: one landing per row and one on the bar
+  const s = { page: page + 1, climb: 100 + 10 * page, speed: r5(300 * speedLeft()), badges: pts.badges, tricks: pts.tricks, route: Math.max(0, 150 - 25 * Math.max(0, pts.lands - par)), boss: boss && !boss.creep ? 150 + 50 * (page + 1) / BOSS_EVERY : 0 };
+  const q = s.speed + s.route + Math.min(400, s.tricks) - (tries ? 150 : 0); s.grade = q >= 740 ? 'S' : q >= 520 ? 'A' : q >= 300 ? 'B' : 'C';
+  s.total = s.climb + s.speed + s.badges + s.tricks + s.route + s.boss; score += s.total; grades += s.grade; last = s;
+}
+function shove(k = 1) {   // a badge pushes the boss down and stops a lunge that is about to come
+  boss.push += (BOSS_PUSH + 12 * grown.clean) * k; boss.vs += 9; shake = calm ? 0 : 5; if (boss.tell > 0) { boss.tell = 0; boss.next = LUNGE_EVERY; say('Lunge blocked!', COL / 2, Math.min(boss.y, 730) - 42, '#c9fff4') }
+  say('Space freed!', COL / 2, Math.min(boss.y, 730) - 14, '#ffd43b'); puff(16, COL / 2, boss.y, { sx: 130, v: 240, a0: 3.5, a1: 5.9, c: ['#ff5a5f', '#ffd43b', '#3d8bfd'], k: 'tile', s: 12, g: 500, life: .8 }); tone(420, 90, .3, 'sawtooth', .06);
+}
+
+/* ---------- pop-ups: they cross between rows, so standing on an icon is always safe ---------- */
+function adStep(dt) {
+  if (doneT || slide) return;
+  if (!tries && !boss?.creep && page >= (boss ? AD_BOSS_FROM : AD_FROM) && ads.length < (page > 15 ? 2 : 1) && (adT -= dt) <= 0) {
+    const dir = Math.random() < .5 ? 1 : -1, d = ramp(page); adT = rnd(4.5, 7) - 2 * d;
+    ads.push({ x: dir > 0 ? -44 : COL + 44, y: 211 + ROW * (Math.random() * 4 | 0), v: dir * (90 + 60 * d), wait: AD_WARN, t: 0 }); tone(880, 880, .08, 'square', .03); tip('ad', 'Pop-up! Dodge it, or land on it');
+  }
+  for (const a of ads) { if (a.wait > 0) { a.wait -= dt; continue } a.t += dt; a.x += a.v * dt; if (a.x < -50 || a.x > COL + 50) a.dead = true }
+  ads = ads.filter(a => !a.dead);
+}
+function adHit(y0) {   // true: Pip bounced off the top of one
+  for (const a of ads) {
+    if (a.dead || a.wait > 0 || Math.abs(a.x - p.x) > AD_W / 2 + 12) continue;
+    const stomp = p.vy > 0 && y0 <= a.y + 6 && p.y >= a.y, touch = p.y - 40 < a.y + AD_H && p.y > a.y + 6, strong = p.lift > 0 || (p.kind === 'spring' && p.vy < 0);
+    if (!stomp && !touch) continue;
+    a.dead = true; puff(16, a.x, a.y + 14, { v: 260, c: ['#fffdf5', '#8f7bf0', '#ffd43b'], k: 'tile', s: 11, g: 500 }); wave(a.x, a.y + 14, 120);
+    if (stomp || strong) { trick('pop'); say('Pop!', a.x, a.y - 14, '#d9d0ff'); tone(500, 1300, .14, 'square', .05); if (stomp) { p.y = a.y; p.vy = -760 * jumpUp(); p.air = true; p.kind = 'spring'; return true } }
+    else { p.vy = Math.max(p.vy, 160); p.flight = []; endCombo(true); shake = calm ? 0 : 6; say('Bonk!', p.x, p.y - 54, '#ffd7d9'); tone(220, 110, .16, 'square', .06) }   // Pip keeps the double jump, so a quick player can still save it
+  }
+  return false;
+}
 function kickIcon(o, dx, dy, r = 0, s = 0) { o.vx += dx; o.vy += dy; o.vr += r; o.vs += s }
 
 /* One look per jump */
 function jumpFx(k) {
-  const x = p.x, y = p.y, c = FX[k]; p.kind = k; p.vs = 0; p.sq = -.35; did.add(k); jumps += mode === 'play';
+  const x = p.x, y = p.y, c = FX[k], first = !did.has(k); p.kind = k; p.vs = 0; p.sq = -.35; did.add(k); jumps += mode === 'play'; trick(k);
+  if (p.on && ((p.plat?.drop > 0 && p.plat.drop < .5) || (boss && !boss.out && p.y > boss.y - 70))) trick('close');
   if (p.plat && p.on) kickIcon(p.plat, 0, k === 'leap' ? 420 : 240, (x - p.plat.x) * .12, 5);
   if (k === 'hop') { puff(9, x, y, { sx: 12, v: 110, a0: 3.4, a1: 6, c, s: 7 }); tone(380, 640) }
   if (k === 'leap') { puff(26, x, y, { sx: 10, v: 330, a0: .3, a1: 2.8, c: ['#ff8a3d', '#ffd43b', '#ff5a5f'], s: 10, g: -80, life: .7 }); wave(x, y, 260, c); shake = calm ? 0 : 7; tone(170, 820, .3, 'sawtooth', .06) }
   if (k === 'double') { puff(14, x, y - 16, { v: 260, c: [c, '#fff'], k: 'star', s: 10, g: 120 }); p.spin = 6.283; tone(560, 940) }
   if (k === 'kick') { puff(16, x - p.face * 16, y - 18, { v: 300, a0: p.face > 0 ? -1.2 : 1.9, a1: p.face > 0 ? 1.2 : 4.4, c: [c, '#fff'], k: 'line', s: 13, g: 0, life: .4 }); wave(x - p.face * 18, y - 18, 160, c); tone(300, 860, .16, 'square', .05) }
   if (k === 'spring') { puff(12, x, y, { v: 230, a0: 3.6, a1: 5.8, c: ['#fff', '#ffd43b', c], k: 'note', s: 15, g: -40, life: 1 }); tone(330, 990, .3) }
-  if (k !== 'hop') say({ leap: 'Leap!', double: 'Double!', kick: 'Wall kick!', spring: 'Boing!' }[k], x, y + 34, c);
+  if (first && k !== 'hop') say({ leap: 'Leap!', double: 'Double!', kick: 'Wall kick!', spring: 'Boing!' }[k], x, y + 34, c);
 }
 
 /* What each app does when Pip lands on it */
@@ -155,28 +278,31 @@ function land(o, hard) {
   if (!o) { tone(180, 120, .1); dockIcons.forEach(d => kickIcon(d, 0, 200 * Math.max(0, 1 - Math.abs(d.x - x) / 150))); return }
   tone(NOTES[lim(Math.round((DOCK - o.y) / ROW), 0, 7)], NOTES[lim(Math.round((DOCK - o.y) / ROW), 0, 7)] * 1.01, .3, 'sine', .14);
   kickIcon(o, 0, 130 + hard * .3, (x - o.x) * .16, 5 + hard / 160); o.act = 1.4;
-  if (o.badge) { o.badge = false; badges++; puff(12, o.x + 27, o.y + 4, { v: 210, c: ['#ff4d55', '#fff'], s: 7 }); say('+1', o.x + 30, o.y - 20, '#ffd7d9'); tone(1100, 1500, .1, 'sine', .08, .06);
-    if (boss) { boss.push += BOSS_PUSH; boss.vs += 9; shake = calm ? 0 : 5; say('Space freed!', COL / 2, Math.min(boss.y, 730) - 14, '#ffd43b'); puff(16, COL / 2, boss.y, { sx: 130, v: 240, a0: 3.5, a1: 5.9, c: ['#ff5a5f', '#ffd43b', '#3d8bfd'], k: 'tile', s: 12, g: 500, life: .8 }); tone(420, 90, .3, 'sawtooth', .06) } }
+  if (o.badge) { o.badge = false; badges++; pts.badges += badgePts(); puff(12, o.x + 27, o.y + 4, { v: 210, c: ['#ff4d55', '#fff'], s: 7 }); say('+1', o.x + 30, o.y - 20, '#ffd7d9'); tone(1100, 1500, .1, 'sine', .08, .06);
+    if (boss) shove() }
   const k = o.k;
   if (k === 'l') puff(18, o.x, o.y + 20, { v: 250, a0: 3.5, a1: 5.9, c: ['#ffd1e3', '#9df0c8', '#fff'], k: 'petal', s: 11, g: 220, life: 1.3 });
   if (k === 'k') { puff(22, o.x, o.y + 14, { v: 330, a0: 3.7, a1: 5.7, c: ['#a9dcff', '#fff'], s: 8, g: 900, life: .9 }); tone(700, 260, .2, 'sine', .07) }
   if (k === 'c') { slow = 3; say('Slow time', o.x, o.y - 48, '#cfd6ff'); wave(o.x, o.y + 30, 10, '#aab6ff'); tone(900, 280, .5, 'sine') }
   if (k === 'p') { flash = 1; snaps.push({ x: o.x, y: o.y - 10, t: 2.4, r: rnd(-.25, .25), v: rnd(-30, 30) }); say('Click!', o.x, o.y - 48); tone(1900, 1100, .07, 'square', .05) }
   if (k === 'f') { puff(20, o.x, o.y + 20, { v: 330, a0: 3.4, a1: 6, c: ['#ff7a6b', '#ffd43b', '#3d8bfd', '#38e0b8', '#ef5da8'], k: 'tile', s: 15, g: 520, life: 1.2 }); say('Opened!', o.x, o.y - 48) }
-  if (k === 'x' && !o.drop) { o.drop = boss ? LOOSE_BOSS : LOOSE; tone(200, 160, .3, 'square', .03) }
+  if (k === 'x' && !o.drop) { o.drop = (boss ? LOOSE_BOSS : LOOSE * (1 - .25 * ramp(page))) + .3 * grown.grip; tone(200, 160, .3, 'square', .03) }
   if (k === 'b' && !icons.some(i => i.k === 'o' && i.from === o)) {
     const b = body('o', o.x + (o.x > COL / 2 ? -80 : 80), Math.max(o.y - ROW, 160)); Object.assign(b, { from: o, life: 6, w: 84, sq: -.9 }); icons.push(b); say('Hi!', b.x, b.y - 14, '#c9fff4');
     tone(620, 930, .12, 'sine', .1, .1);
   }
-  if (k === 'w') { p.lift = .62; p.on = false; p.air = true; p.kind = 'glide'; say('Whoosh!', o.x, o.y - 48, '#d5f3ff'); tone(240, 700, .6, 'sine', .08) }
+  if (k === 'w') { p.lift = .62; p.on = false; p.air = true; p.kind = 'glide'; trick('lift'); say('Whoosh!', o.x, o.y - 48, '#d5f3ff'); tone(240, 700, .6, 'sine', .08) }
   if (k === 'm') { p.on = false; p.vy = -SPRING; p.air = true; jumpFx('spring') }
 }
 
 /* ---------- controls ---------- */
-function jump(k, v, tx) { jumpFx(k); p.vy = -v; p.on = false; p.plat = null; p.coyote = 0; p.charge = -1; p.lift = 0; p.tx = tx; p.face = tx < p.x ? -1 : 1 }
+function jump(k, v, tx) { jumpFx(k); p.vy = -v * jumpUp(); p.on = false; p.plat = null; p.coyote = 0; p.charge = -1; p.lift = 0; p.tx = tx; p.face = tx < p.x ? -1 : 1 }
 function press(x) {
+  if (doneT && mode === 'play' && doneT < DONE - .5) { doneT = .001; return }   // a tap closes the page score early
   if (held || doneT || slide || gulp) return; held = true; heldT = 0; fx = x;
-  if (p.cling) { p.face = -p.cling; const t = p.cling; p.cling = 0; p.air = true; p.x -= t * 3; jump('kick', KICK, Math.abs(x - p.x) < 60 ? p.x - t * 130 : x) }
+  if (p.cling) {   // each kick without landing is weaker, most of all off the same wall, so no wall at any screen width is a free ladder past the icons
+    if (p.wall) p.grip *= p.wall === p.cling ? .7 + .05 * grown.grip : .92; p.wall = p.cling;
+    p.face = -p.cling; const t = p.cling; p.cling = 0; p.air = p.grip > .55; p.x -= t * 3; jump('kick', KICK * p.grip, Math.abs(x - p.x) < 60 ? p.x - t * 130 : x) }
   else if (p.on || p.coyote > 0) p.charge = 0;
   else if (p.air) { p.air = false; jump('double', DOUBLE, x) }
   else p.tx = x;
@@ -193,11 +319,16 @@ function springs(o, dt) {
   o.ox += o.vx * dt; o.oy += o.vy * dt; o.rot += o.vr * dt; o.sq = lim(o.sq + o.vs * dt, -1, .5);
 }
 function step(dt) {
-  now += dt; slow -= dt; flash -= dt * 1.6; shake *= Math.exp(-dt * 9); if (mode === 'play' && !doneT) clock += dt;
+  now += dt; slow -= dt; flash -= dt * 1.6; shake *= Math.exp(-dt * 9); if (mode === 'play' && !doneT) clock += dt; tipT -= dt;
+  if (!doneT && !slide && !(gulp > 0)) {
+    pageT += dt; if (p.on && chain && !(slow > 0) && (comboT -= dt) <= 0) endCombo();   // Clock icons also hold the combo
+    if (!boss && page >= CREEP_FROM && pageT > limit(page)) { boss = newBoss(bossSpeed(Math.floor((page + 1) / BOSS_EVERY)) * .6, 0, true); tone(200, 90, .5, 'sawtooth', .07) }
+  }
+  adStep(dt);
   // icons
   for (const o of icons) {
     springs(o, dt); o.act = Math.max(0, o.act - dt);
-    if (o.k === 't') { const nx = COL / 2 + Math.sin(now * 1.15 + o.y) * 128, d = nx - o.x; o.x = nx; o.dir = Math.sign(d); if (p.on && p.plat === o) p.x += d; if (Math.random() < dt * 14) puff(1, o.x - o.dir * 36, o.y + 34, { v: 20, c: '#ffffffb0', s: 7, g: -20 }) }
+    if (o.k === 't') { const nx = COL / 2 + Math.sin(now * sway() + o.y) * 128, d = nx - o.x; o.x = nx; o.dir = Math.sign(d); if (p.on && p.plat === o) p.x += d; if (Math.random() < dt * 14) puff(1, o.x - o.dir * 36, o.y + 34, { v: 20, c: '#ffffffb0', s: 7, g: -20 }) }
     if (o.drop > 0) { o.vr += rnd(-70, 70) * dt * 12; if ((o.drop -= dt) <= 0) { o.drop = 0; o.fall = 1; if (p.plat === o) { p.on = false; p.plat = null } } }
     if (o.fall) { o.fallV = (o.fallV || 0) + 1500 * dt; o.fall += o.fallV * dt; if (o.fall > 700) { o.fall = o.fallV = 0; o.gone = 1.6 } }
     if (o.gone > 0 && (o.gone -= dt) <= 0) { o.gone = 0; o.sq = -1; puff(8, o.x, o.y + 30, { v: 140 }) }
@@ -216,49 +347,74 @@ function step(dt) {
 
   // Pip
   p.vs += (-330 * p.sq - 17 * p.vs) * dt; p.sq += p.vs * dt; p.spin = Math.max(0, p.spin - dt * 15); p.coyote -= dt;
-  if (held) { heldT += dt; if (!p.on && heldT > .12) p.tx = fx }
+  if (held) { heldT += dt; if (ptr !== null) fx = toWorld(ptr); if (!p.on && heldT > .12) p.tx = fx }
   if (p.charge >= 0) { p.charge += dt; if (p.charge > TAP && Math.random() < dt * 40) { const a = rnd(0, 6.28); parts.push({ x: p.x + Math.cos(a) * 44, y: p.y - 18 + Math.sin(a) * 44, vx: -Math.cos(a) * 150, vy: -Math.sin(a) * 150, g: 0, t: .27, l: .27, s: 6, c: '#ffd43b', k: 'dot', r: 0, vr: 0 }) } }
   if (boss) bossStep(dt);
-  if (gulp > 0) { if ((gulp -= dt) <= 0) { if (mode === 'play' && --lives <= 0) { gameOver(); return } badges = kept; tries++; build(page); spot(); held = false; parts = []; trail = [] } return }
-  if (doneT) { if ((doneT -= dt) <= 0) { doneT = 0; next() } }
+  if (gulp > 0) { if ((gulp -= dt) <= 0) { if (mode === 'play' && lives <= 0) { gameOver(); return } badges = kept; tries++; slow = 0; build(page, true); spot(); held = false; parts = []; trail = []; if (mode === 'play') say(lives > 1 ? 'Again! The boss is slower' : 'Last heart! The boss is slower', COL / 2, 560, '#ffd43b') } return }
+  if (doneT) { if ((doneT -= dt) <= 0) { doneT = 0; after(); return } }
+  if (gold && !doneT && Math.hypot(gold.x - p.x, gold.y - p.y + 22) < 36) {
+    say('Gold badge! +100', gold.x, gold.y - 34, '#ffd43b'); puff(18, gold.x, gold.y, { v: 240, c: ['#ffd43b', '#fff'], k: 'star', s: 10, g: 200 }); tone(990, 1980, .2, 'sine', .09); gold = null; badges++; pts.badges += 100; if (boss && !boss.out) shove(1.5);
+  }
   if (p.on) { p.vx = 0; if (p.plat && p.plat.gone) p.on = false; return }
-  const want = p.tx === null ? 0 : lim((p.tx - p.x) * 11, -RUN, RUN); p.vx += (want - p.vx) * Math.min(1, dt * 22); p.x += p.vx * dt;
-  const edge = p.x < 18 ? -1 : p.x > COL - 18 ? 1 : 0; p.x = lim(p.x, 18, COL - 18);
+  const want = p.tx === null ? 0 : lim((p.tx - p.x) * 11, -airRun(), airRun()); p.vx += (want - p.vx) * Math.min(1, dt * 22); p.x += p.vx * dt;
+  const wl = wallL(), wr = wallR(), edge = p.x <= wl + .5 ? -1 : p.x >= wr - .5 ? 1 : 0; p.x = lim(p.x, wl, wr);
   p.gliding = held && !p.air && p.vy > 0 && p.glide > 0 && heldT > .12 && !edge;
   p.vy += GRAV * dt;
   if (p.lift > 0) { p.lift -= dt; p.vy = -430 }
-  if (p.gliding) { p.vy = Math.min(p.vy, GLIDE_FALL); p.glide -= dt; if (!did.has('glide')) say('Glide!', p.x, p.y - 62, FX.glide); did.add('glide'); p.kind = 'glide'; if (Math.random() < dt * 34) parts.push({ x: p.x + rnd(-26, 26), y: p.y + 6, vx: 0, vy: 130, g: 0, t: .4, l: .4, s: 13, c: '#ffffffd0', k: 'line', r: 0, vr: 0 }) }
+  if (p.gliding) { p.vy = Math.min(p.vy, GLIDE_FALL * (1 - .12 * grown.leaf)); p.glide -= dt; if (glideMax() - p.glide > .35) trick('glide'); if (!did.has('glide')) say('Glide!', p.x, p.y - 62, FX.glide); did.add('glide'); p.kind = 'glide'; if (Math.random() < dt * 34) parts.push({ x: p.x + rnd(-26, 26), y: p.y + 6, vx: 0, vy: 130, g: 0, t: .4, l: .4, s: 13, c: '#ffffffd0', k: 'line', r: 0, vr: 0 }) }
   const was = p.cling; p.cling = edge && p.vy > -260 && p.y < DOCK - 20 ? edge : 0;
   if (p.cling) { p.face = p.cling; if (!was) { wave(p.x + edge * 18, p.y - 18, 50); tone(240, 200, .06) } p.vy = Math.min(p.vy, 80); if (Math.random() < dt * 20) puff(1, p.x + edge * 16, p.y - 26, { v: 40, c: FX.kick, s: 5 }) }
   if (!calm && Math.abs(p.vy) > 90 || p.gliding) if (!trail.length || now - trail.at(-1).n > .028) trail.push({ x: p.x, y: p.y, t: p.kind === 'hop' ? .22 : .42, l: .42, c: FX[p.kind] || '#fff', n: now, sq: p.sq });
-  const y0 = p.y; p.y += p.vy * dt;
+  const y0 = p.y; p.y += p.vy * dt; if (ads.length && adHit(y0)) return;
   if (p.vy < 0) for (const o of icons) if (!o.gone && !o.fall && !o.bump && Math.abs(o.x - p.x) < 40 && y0 - 36 > o.y + T - 8 && p.y - 36 <= o.y + T - 8) { kickIcon(o, 0, -300, (o.x - p.x) * .2, 4); puff(5, p.x, o.y + T, { v: 100, a0: .2, a1: 2.9, s: 5 }) } // bumped from below
   if (p.vy < 0) return;
-  const down = (y, o) => { const hard = p.vy; p.y = y; p.vy = 0; p.on = true; p.plat = o; p.air = true; p.glide = GLIDE_TIME; p.tx = null; p.cling = 0; p.gliding = false; p.coyote = .09; land(o, hard) };
+  const down = (y, o) => { const hard = p.vy, from = p.from ?? DOCK; p.from = y; p.goalY = undefined; p.y = y; p.vy = 0; p.on = true; p.plat = o; p.air = true; p.glide = glideMax(); p.tx = null; p.cling = p.wall = 0; p.grip = 1; p.gliding = false; p.coyote = .09; pay(o || (y === GOAL ? {} : null), from); land(o, hard) };
   if (y0 <= GOAL && p.y >= GOAL && Math.abs(p.x - COL / 2) < 116) { down(GOAL, null); finish(); return }
-  for (const o of icons) if (!o.gone && !o.fall && y0 <= o.y + 1 && p.y >= o.y && Math.abs(p.x - o.x) < o.w / 2 + 11) { down(o.y, o); return }
+  for (const o of icons) if (!o.gone && !o.fall && y0 <= o.y + 1 && p.y >= o.y && Math.abs(p.x - o.x) < reachW(o)) { down(o.y, o); return }
   if (p.y >= DOCK) down(DOCK, null);
 }
 function bossStep(dt) {
   const b = boss; b.vs += (-300 * b.sq - 12 * b.vs) * dt; b.sq += b.vs * dt;
   if (b.out) { b.out += dt; b.y += 900 * b.out * dt; return }
   if (gulp > 0 || slide) return;
-  b.t += dt; if (b.t > BOSS_WAIT) b.y -= b.v * dt;
+  b.t += dt; if (b.t > BOSS_WAIT && !(b.tell > 0)) b.y -= b.v * (1 + .5 * lim((b.y - p.y - 240) / 400, 0, 1)) * dt;   // up to 50% faster while Pip is far ahead
+  if (b.lunge && b.t > BOSS_WAIT) {   // warn, jump up, sink most of the way back
+    if (b.tell > 0) { if ((b.tell -= dt) <= 0) { b.tell = 0; b.up = b.lunge; b.next = LUNGE_EVERY; b.vs -= 8; tone(120, 420, .3, 'sawtooth', .07) } }
+    else if (b.up > 0) { const d = Math.min(b.up, 520 * dt); b.up -= d; b.y -= d; b.back += d * .7 }
+    else if (b.back > 0) { const d = Math.min(b.back, 150 * dt); b.back -= d; b.y += d }
+    else if ((b.next -= dt) <= 0 && b.y < H && b.y - b.lunge > GOAL + 60) { b.tell = LUNGE_WARN; tone(300, 300, .1, 'square', .05); tone(300, 300, .1, 'square', .05, .2); tip('lunge', 'It will jump to the line! Climb or grab a badge') }
+  }
   if (b.push > 0) { const d = Math.min(b.push, 260 * dt); b.push -= d; b.y = Math.min(H + 30, b.y + d) }
   for (const o of icons) { const under = o.y + 40 > b.y; if (under && !o.eaten && !o.gone && !o.fall) { puff(8, o.x, b.y, { v: 170, a0: 3.5, a1: 5.9, c: [KIND[o.k]?.[1] || '#c9fff4', '#fff'], k: 'tile', s: 10 }); b.vs += 3; tone(150, 80, .12, 'square', .04) } o.eaten = under }
   if (p.y > b.y + 16) {
-    gulp = 1.3; held = false; p.charge = -1; p.gliding = false; b.vs -= 8; shake = calm ? 0 : 12; wave(p.x, b.y, 380, '#ff5a5f');
-    say(lives > 1 ? 'Gulp! -1 heart' : 'Gulp! Last heart', COL / 2, Math.max(b.y - 30, 170), '#ffd7d9'); puff(18, p.x, b.y, { v: 260, a0: 3.4, a1: 6, c: ['#ffd43b', '#35c4a2', '#fff'], s: 8, g: 500 }); tone(260, 60, .45, 'sawtooth', .08);
+    gulp = 1.3; endCombo(true); if (mode === 'play') { lives--; heartT = 1; heartUp = false } held = false; p.charge = -1; p.gliding = false; b.vs -= 8; shake = calm ? 0 : 12; wave(p.x, b.y, 380, '#ff5a5f');
+    say(lives > 1 ? `Gulp! ${lives} hearts left` : lives ? 'Gulp! 1 heart left' : 'Gulp! No hearts left', COL / 2, Math.max(b.y - 30, 170), '#ffd7d9'); puff(18, p.x, b.y, { v: 260, a0: 3.4, a1: 6, c: ['#ffd43b', '#35c4a2', '#fff'], s: 8, g: 500 }); tone(260, 60, .45, 'sawtooth', .08);
   }
 }
 function finish() {
-  if (boss) { boss.out = .01; boss.vs += 12; puff(40, COL / 2, Math.min(boss.y, 740), { sx: 150, v: 420, a0: 3.4, a1: 6, c: ['#ff5a5f', '#ffd43b', '#3d8bfd', '#fffdf5'], k: 'tile', s: 18, g: 600, life: 1.4 }); say('Storage cleared!', COL / 2, 240, '#ffd43b'); tone(500, 50, .6, 'sawtooth', .07) }
-  doneT = 1.5; held = false; p.charge = -1; say(page + 1 + (page ? ' pages climbed!' : ' page climbed!'), COL / 2, 190, '#fff');
+  if (boss) { boss.out = .01; boss.vs += 12; puff(40, COL / 2, Math.min(boss.y, 740), { sx: 150, v: 420, a0: 3.4, a1: 6, c: ['#ff5a5f', '#ffd43b', '#3d8bfd', '#fffdf5'], k: 'tile', s: 18, g: 600, life: 1.4 }); if (!boss.creep) say('Storage cleared!', COL / 2, 240, '#ffd43b');
+    if (mode === 'play' && !boss.creep) { bosses++; heartT = 1; heartUp = true; if (lives < LIVES) { lives++; say('+1 heart', COL / 2, 290, '#ffb3b8') } else { badges += FULL_BONUS; pts.badges += FULL_BONUS * badgePts(); say(`Full hearts: +${FULL_BONUS} badges`, COL / 2, 290, '#ffb3b8') } tone(784, 1568, .3, 'sine', .1, .4) }
+     tone(500, 50, .6, 'sawtooth', .07) }
+  scorePage(); ads = []; doneT = mode === 'play' ? DONE : 1.5; held = false; p.charge = -1; say(page + 1 + (page ? ' pages climbed!' : ' page climbed!'), COL / 2, 190, '#fff');
   for (let i = 0; i < 4; i++) puff(22, COL * (i + .5) / 4, 90, { v: 380, c: ['#ffd43b', '#ff5a5f', '#38e0b8', '#3d8bfd', '#fff'], k: 'tile', s: 12, g: 420, life: 1.7 });
   wave(p.x, GOAL, 420, '#ffd43b'); [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .25, 'triangle', .1, i * .09));
-  if (mode === 'play' && page + 1 > best) { best = page + 1; try { localStorage.setItem('iconhop.page', best) } catch {} }
+  if (mode === 'play') { best = Math.max(best, page + 1); bestScore = Math.max(bestScore, score); save() }
 }
-function next() { old = icons; page++; tries = 0; kept = badges; build(page); slide = 1; const x = p.x; spot(); p.x = x; p.y = DOCK; parts = []; trail = [] }
+function save() { if (!testing) try { localStorage.setItem('iconhop.page', best); localStorage.setItem('iconhop.score', bestScore) } catch {} }
+/* After a boss: pick a power-up, then the next page. The game stands still for the choice. The demo player picks at random. */
+function after() {
+  const open = boss && !boss.creep && !noGrow ? Object.keys(UPS).filter(k => grown[k] < UP_MAX).sort(() => Math.random() - .5).slice(0, 3) : [];
+  if (!open.length) return next();
+  if (mode !== 'play' || testing || iconHop.demo) return choose(open[0]);
+  choosing = true; pickAt = performance.now(); held = false; card('Power up!', 'Pick one. It lasts until this run ends.');
+  $('picks').replaceChildren(...open.map(k => {
+    const b = document.createElement('button'), s = document.createElement('small'); b.textContent = `${UPS[k][0]} ${grown[k] + 1}`; s.textContent = UPS[k][1]; b.append(s);
+    b.onclick = () => { if (choosing && performance.now() - pickAt > 450) { choose(k); $('panel').hidden = true; $('pause').hidden = false; document.activeElement?.blur() } }; return b;   // a jump tap that lands on the new card must not choose
+  }));
+  $('picks').hidden = false; $('go').hidden = $('pause').hidden = true; $('picks').firstChild.focus();
+}
+function choose(k) { grown[k]++; choosing = false; next(); say(`${UPS[k][0]} ${grown[k]}!`, COL / 2, 600, '#c9fff4') }
+function next() { old = icons; page++; tries = 0; kept = badges; if (chain) comboT = comboMax() + 1; build(page); slide = 1; const x = p.x; spot(); p.x = x; p.y = DOCK; parts = []; trail = [] }
 
 /* ---------- demo player: plays behind the title and tests that pages can be finished ---------- */
 let botWait = 0, botPause = .32;
@@ -266,13 +422,16 @@ function bot(dt) {
   if (doneT || slide || gulp > 0) return;
   if (p.charge >= 0) { if (p.charge > p.aim) release(); return }
   if (held) release();
-  if (!p.on) { if (p.air && p.vy > 330 && p.goalX !== undefined && Math.abs(p.goalX - p.x) < 200 && p.lift <= 0 && p.y < 660) { const t = up(); if (t) press(t.x) } else if (p.cling && p.vy > 40) press(COL / 2); return }
-  if ((botWait += dt) < botPause) return; botWait = 0;
+  if (!p.on) { if (p.air && p.vy > 330 && p.lift <= 0 && p.y < 660) { const t = reach(); if (t && (p.goalY === undefined || t.y < p.goalY - 40)) press(t.x) } else if (p.cling && p.vy > 40) press(COL / 2); return }
+  if ((botWait += dt) < botPause) return; botWait = botMiss ? rnd(-.35, .35) * botPause : 0;
   const t = up(); if (!t) return press(COL / 2 + rnd(-120, 120)), p.aim = 0;
-  const big = p.y - t.y > 130 || Math.abs(t.x - p.x) > 190; p.aim = big ? FULL : 0; p.goalX = t.x; press(t.x);
+  const big = p.y - t.y > 130 || Math.abs(t.x - p.x) > 190; p.aim = big ? FULL : 0; p.goalY = t.y; press(t.x + rnd(-botMiss, botMiss));
+}
+function reach() {   // in the air: the highest landing a double jump gets to that is still higher than the last one, e.g. out of an updraft
+  return [{ x: COL / 2, y: GOAL }, ...icons.filter(o => !o.gone && !o.fall && !o.drop)].filter(o => o.y > p.y - 90 && o.y < (p.from ?? DOCK) - 20 && Math.abs(o.x - p.x) < 230 + Math.max(0, o.y - p.y) * .4).sort((a, b) => a.y - b.y)[0];
 }
 function up() {
-  const all = [{ x: COL / 2, y: GOAL }, ...icons.filter(o => !o.gone && !o.fall && !o.drop).map(o => ({ x: o.k === 't' ? COL / 2 + Math.sin((now + .85) * 1.15 + o.y) * 128 : o.x, y: o.y }))].filter(o => p.y - o.y > 40 && p.y - o.y < 215);
+  const all = [{ x: COL / 2, y: GOAL }, ...icons.filter(o => !o.gone && !o.fall && !o.drop).map(o => ({ x: o.k === 't' ? COL / 2 + Math.sin((now + .85) * sway() + o.y) * 128 : o.x, y: o.y }))].filter(o => p.y - o.y > 40 && p.y - o.y < 215);
   return all.sort((a, b) => b.y - a.y || Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[Math.random() < .3 ? all.length - 1 : 0];
 }
 
@@ -321,7 +480,10 @@ function icon(o, dx = 0) {
 }
 function drawBoss() { // an original pop-up monster: eyes follow Pip, jaw opens as it gets close
   const b = boss; if (!b || b.y > H + 40) return;
-  const near = lim(1 - (b.y - p.y) / 260, 0, 1), eat = gulp > 0 ? Math.abs(Math.sin(gulp * 11)) : near * (.75 + .25 * Math.sin(now * 9)), y = b.y + b.sq * 40, w = COL - 4;
+  const fw = W / camZ + 40;   // the flood fills the whole visible width and its edge is the height that catches Pip, so the sides of a wide screen are not safe
+  if (!b.out) { g.fillStyle = '#b3262fd9'; g.beginPath(); g.moveTo(COL / 2 - fw / 2, H + 60); for (let x = -fw / 2; x <= fw / 2 + 14; x += 14) g.lineTo(COL / 2 + x, b.y + 16 + (calm ? 0 : Math.sin(x / 24 + now * 4) * 3)); g.lineTo(COL / 2 + fw / 2 + 14, H + 60); g.fill() }
+  if (b.tell > 0) { const ly = b.y - b.lunge + 16; g.save(); g.globalAlpha = calm ? .9 : .6 + .4 * Math.sin(now * 22); g.strokeStyle = '#ff4d55'; g.lineWidth = 4; g.setLineDash([14, 10]); line(COL / 2 - fw / 2, ly, COL / 2 + fw / 2, ly); g.restore(); circle(COL / 2, ly, 15, '#d8343d'); text('!', COL / 2, ly + 8, 22) }
+  const near = lim(1 - (b.y - p.y) / 260, 0, 1), eat = gulp > 0 ? Math.abs(Math.sin(gulp * 11)) : near * (.75 + .25 * Math.sin(now * 9)), y = b.y + b.sq * 40 + (b.tell > 0 && !calm ? Math.sin(now * 50) * 3 : 0), w = COL - 4;
   g.save(); g.translate(COL / 2, y); g.rotate(calm ? 0 : Math.sin(now * 2.2) * .008 + b.out * .25); g.scale(1 + b.sq * .06, 1);
   g.globalAlpha = .16; rr(-w / 2, -12, w, H, 40, '#ff4d55'); g.globalAlpha = 1;
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) rr(s * (w / 2 - 46) - 20 + i * 15, -13 + Math.sin(now * 5 + i + s) * 2, 13, 28, 6.5, '#d8343d');
@@ -343,7 +505,8 @@ function pip() {
   for (const q of trail) { g.save(); g.globalAlpha = q.t / q.l * .5; g.translate(q.x, q.y); const s = .55 + q.t / q.l * .45; g.scale(s, s); pipBody(q.c); g.restore() }
   const c = p.charge > TAP ? lim(p.charge / FULL, 0, 1) : 0, off = p.on && p.plat ? p.plat.oy : 0;
   if (c) { // aim preview
-    let x = p.x, y = p.y, vx = 0, vy = -mix(HOP * 1.08, LEAP, c); for (let i = 1; i < 52; i++) { vx += (lim((fx - x) * 11, -RUN, RUN) - vx) * .36; x = lim(x + vx / 60, 18, COL - 18); y += vy / 60; vy += GRAV / 60; if (i % 4 === 0) { g.globalAlpha = 1 - i / 60; circle(x, y - 18, 4.5, '#fff') } } g.globalAlpha = 1;
+    const wl = wallL(), wr = wallR();
+    let x = p.x, y = p.y, vx = 0, vy = -mix(HOP * 1.08, LEAP, c) * jumpUp(); for (let i = 1; i < 52; i++) { vx += (lim((fx - x) * 11, -airRun(), airRun()) - vx) * .36; x = lim(x + vx / 60, wl, wr); y += vy / 60; vy += GRAV / 60; if (i % 4 === 0) { g.globalAlpha = 1 - i / 60; circle(x, y - 18, 4.5, '#fff') } } g.globalAlpha = 1;
     g.strokeStyle = c === 1 ? '#ff8a3d' : '#ffffffb0'; g.lineWidth = 5; g.beginPath(); g.arc(p.x, p.y - 18, 33, -1.57, -1.57 + 6.283 * c); g.stroke();
   }
   const breathe = p.on ? Math.sin(now * 4) * .025 : 0, q = p.sq + c * .33 + breathe, st = p.on || p.cling ? 0 : lim(Math.abs(p.vy) / 4200, 0, .2);
@@ -354,7 +517,7 @@ function pip() {
   const leg = p.on ? 0 : lim(p.vy / 90, -5, 6); rr(-11, -9 - leg * .3, 9, 10 + Math.max(0, -leg), 4, '#c98a12'); rr(3, -9 + leg * .3, 9, 10 + Math.max(0, leg) * .5, 4, '#c98a12');
   g.scale(1 + q - st, 1 - q + st); pipBody('#ffd43b'); g.save(); g.clip(); circle(-20, -8, 17, '#f2b61f'); g.restore();
   g.strokeStyle = '#17705f'; g.lineWidth = 3; g.lineCap = 'round'; line(0, -37, 0, -45);
-  const fly = p.gliding || p.lift > 0, wing = fly ? Math.cos(now * 30) : 1, big = fly ? 2 : 1, flap = p.on ? Math.sin(now * 3) * .12 : -lim(p.vy / 1100, -.7, .7);
+  const fly = p.gliding || p.lift > 0, wing = fly ? Math.cos(now * 30) : 1, big = (fly ? 2 : 1) * (1 + .15 * grown.leaf), flap = p.on ? Math.sin(now * 3) * .12 : -lim(p.vy / 1100, -.7, .7);
   for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 8 * wing * big, -47, Math.abs(9 * wing * big) + 1, 4.5, fly ? 0 : -s * (.35 + flap), 0, 7); g.fillStyle = s < 0 ? '#1f9a80' : '#35c4a2'; g.fill() }
   const blink = now % 3.4 < .11 ? .1 : 1, look = p.on ? 0 : lim(p.vy / 300, -2, 2);
   for (const [x, r] of [[4, 5.5], [13, 4.5]]) { g.save(); g.translate(x, -23); g.scale(1, blink); circle(0, 0, r, '#fff'); circle(1.6, look, r * .5, '#17324a'); g.restore() }
@@ -369,33 +532,86 @@ function bit(q) {
   else { g.rotate(q.r); if (q.k === 'tile') rr(-s / 2, -s / 2, s, s, s * .28, q.c); else if (q.k === 'petal') { g.beginPath(); g.ellipse(0, 0, s * .6, s * .32, 0, 0, 7); g.fill() } else { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? s * .42 : s, a = i * .628; g.lineTo(Math.sin(a) * r, -Math.cos(a) * r) } g.fill() } }
   g.restore();
 }
+/* Zoom out just enough for the top of the jump Pip is making now, so the view moves once per jump and never chases Pip.
+   The zoom is anchored to the dock. With reduced motion there is no zoom; the bubble below shows where Pip is. */
+function camera(dt) {
+  const top = p.on || doneT ? p.y : p.lift > 0 ? p.y - 430 * p.lift - 49 : p.vy < 0 ? p.y - p.vy * p.vy / (2 * GRAV) : p.y;
+  const need = calm ? 1 : lim((H - 8) / (H - top + 56), ZOOM_MIN, 1);
+  camZ += (need - camZ) * (1 - Math.exp(-dt * (need < camZ ? 10 : 4))); if (Math.abs(camZ - 1) < .001) camZ = 1;
+}
+const screenX = x => (x - COL / 2) * camZ + COL / 2, screenY = y => (y - H) * camZ + H;
+const wallL = () => (-X0 - COL / 2) / camZ + COL / 2 + 18, wallR = () => (W - X0 - COL / 2) / camZ + COL / 2 - 18;   // walls follow the visible screen edges at the current size and zoom
+function dropGuide() {   // shadow on whatever is under Pip, with a dotted line when Pip is high up
+  if (p.on || gulp > 0 || p.cling) return;
+  let y = DOCK; if (p.y <= GOAL && Math.abs(p.x - COL / 2) < 116) y = GOAL;
+  for (const o of icons) if (!o.gone && !o.fall && o.y >= p.y && o.y < y && Math.abs(p.x - o.x) < reachW(o)) y = o.y;
+  const h = y - p.y, w = lim(20 - h * .025, 10, 20); g.globalAlpha = .38; g.fillStyle = '#17324a'; g.beginPath(); g.ellipse(p.x, y + 2, w, 4.5, 0, 0, 7); g.fill();
+  if (p.y < GOAL) { g.globalAlpha = .75; for (let k = p.y + 16; k < y - 8; k += 15) circle(p.x, k, 2.4, '#fff') }
+  g.globalAlpha = 1;
+}
+function marker() {   // Pip in a bubble when Pip is above the screen
+  const y = screenY(p.y - 24); if (y > -6 || gulp > 0) return;
+  const x = lim(screenX(p.x), -X0 + 30, W - X0 - 30); g.save(); g.translate(x, 132);
+  g.beginPath(); g.moveTo(-10, -22); g.lineTo(0, -37); g.lineTo(10, -22); g.fillStyle = '#17324a'; g.fill(); circle(0, 0, 27, '#17324a'); circle(0, 0, 23, '#fffdf5');
+  g.translate(0, 16); g.scale(.72, .72); pipBody('#ffd43b'); circle(-5, -23, 3, '#17324a'); circle(6, -23, 3, '#17324a');
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 7, -42, 9, 4.5, -s * .35, 0, 7); g.fillStyle = '#35c4a2'; g.fill() } g.restore();
+}
+function drawAds() {   // a small pop-up window; before it comes, a tag at the side shows the height and direction
+  for (const a of ads) {
+    const dir = Math.sign(a.v), y = a.y + AD_H / 2;
+    if (a.wait > 0) { const x = dir > 0 ? 16 : COL - 16; g.globalAlpha = calm ? 1 : .65 + .35 * Math.sin(now * 16); circle(x, y, 13, '#6a55d8'); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x + dir * 7, y); g.lineTo(x - dir * 5, y - 7); g.lineTo(x - dir * 5, y + 7); g.fill(); g.globalAlpha = 1; continue }
+    g.globalAlpha = Math.min(1, a.t * 5); rr(a.x - AD_W / 2, a.y + 4, AD_W, AD_H, 9, '#17324a40'); rr(a.x - AD_W / 2, a.y, AD_W, AD_H, 9, '#6a55d8'); rr(a.x - AD_W / 2 + 3, a.y + 3, AD_W - 6, AD_H - 6, 6, '#fffdf5');
+    text('Pop-up', a.x - 7, a.y + 19, 14, '#4a38a8'); circle(a.x + AD_W / 2 - 11, y, 6, '#ff5a5f'); g.globalAlpha = 1;
+  }
+}
+const fmt = n => n.toLocaleString('en-US'), GRADE = { S: '#e0457b', A: '#1f9a80', B: '#2f72d6', C: '#6b7688' };
+function drawTally() {   // what the page just cleared was worth; a tap closes it
+  if (!(doneT > 0) || !last) return;
+  const t = DONE - doneT, x = COL / 2 - 125, y = 330, rows = [['Climb', last.climb], ['Speed', last.speed], ['Badges', last.badges], ['Tricks', last.tricks], ['Clean route', last.route], ...(last.boss ? [['Boss beaten', last.boss]] : [])];
+  const yt = y + 74 + rows.length * 24, on = calm ? 1 : lim(t * 5, 0, 1); g.save(); g.globalAlpha = on; g.translate(0, (1 - on) * 24); rr(x, y + 6, 250, yt - y + 28, 26, '#17324a40'); rr(x, y, 250, yt - y + 28, 26, '#fffdf5');
+  text('Page ' + last.page, x + 20, y + 38, 24, '#17324a', 'left'); const z = calm ? 1 : lim((t - .5) * 6, 0, 1); if (z) { circle(x + 216, y + 31, 22 * (1.6 - .6 * z), GRADE[last.grade]); text(last.grade, x + 216, y + 40, 26) }
+  rows.forEach((r, i) => { if (!calm && t < .12 + i * .07) return; text(r[0], x + 20, y + 72 + i * 24, 17, '#17324a', 'left'); text(fmt(r[1]), x + 230, y + 72 + i * 24, 17, '#17324a', 'right') });
+  rr(x + 20, yt - 14, 210, 2, 1, '#17324a30'); text('Page score', x + 20, yt + 12, 19, '#17324a', 'left'); text('+' + fmt(last.total), x + 230, yt + 12, 21, '#17324a', 'right'); g.restore();
+}
+function drawCombo() {   // multiplier with the time left around it
+  const m = multOf(); if (!chain || doneT || m < 2) return;
+  const x = COL - 32, y = 88, c = m > 3 ? '#ff5a5f' : m > 2 ? '#ff8a3d' : '#ffd43b'; circle(x, y, 23, '#17324a'); g.strokeStyle = c; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, 19, -1.57, -1.57 + 6.283 * lim(comboT / comboMax(), 0, 1)); g.stroke(); text('×' + m, x, y + 6, 18);
+}
+let faded = false;
 function draw() {
+  const k = S * innerHeight / cv.height, hideTools = mode === 'play' && !paused && screenY(p.y - 56) * k < 58 && (X0 + screenX(p.x) + 24) * k > $('tools').offsetLeft;
+  if (hideTools !== faded) { faded = hideTools; $('tools').style.opacity = faded ? .3 : 1 }   // buttons turn see-through while Pip is behind them
   g.setTransform(S, 0, 0, S, 0, 0); const px = calm ? 0 : (COL / 2 - p.x) * .05, py = calm ? 0 : (400 - p.y) * .035; camX += (px - camX) * .06; camY += (py - camY) * .06;
-  const needZ = p.y < 60 ? lim(H / (H + (60 - p.y) * 1.15), .62, 1) : 1; camZ += (needZ - camZ) * (needZ < camZ ? .18 : .08);
   wallpaper(page); if (slide > 0) { g.globalAlpha = slide; wallpaper(page + 3); g.globalAlpha = 1 }
   g.save(); g.translate(X0 + (shake > .3 ? rnd(-shake, shake) : 0), shake > .3 ? rnd(-shake, shake) : 0);
   g.save(); g.translate(COL / 2, H); g.scale(camZ, camZ); g.translate(-COL / 2, -H);
-  if (W > COL + 60) { g.strokeStyle = '#17324a'; g.lineWidth = 12; g.beginPath(); g.roundRect(-14, 8, COL + 28, H - 12, 46); g.stroke(); g.strokeStyle = '#ffffff50'; g.lineWidth = 2; g.stroke() }
   for (const w of waves) { g.globalAlpha = Math.max(0, 1 - w.r / 430) * Math.min(.55, w.pow / 260 + .12); g.strokeStyle = w.c; g.lineWidth = 2 + 9 * (1 - w.r / 430); g.beginPath(); g.arc(w.x, w.y, w.r, 0, 7); g.stroke() } g.globalAlpha = 1;
   // finish bar
   const gl = doneT ? 1 : .5 + .5 * Math.sin(now * 3); rr(COL / 2 - 108, GOAL, 216, 34, 17, '#17324a'); g.globalAlpha = .35 + gl * .65; g.strokeStyle = '#ffd43b'; g.lineWidth = 3; g.beginPath(); g.roundRect(COL / 2 - 108, GOAL, 216, 34, 17); g.stroke(); g.globalAlpha = 1;
-  text(doneT ? 'You made it!' : 'Get Pip up here', COL / 2, GOAL + 23, 17); 
+  text(doneT ? 'You made it!' : 'Get Pip up here', COL / 2, GOAL + 22, 17);
+  if (mode === 'play' && !doneT) { const f = speedLeft(); if (f > 0) rr(COL / 2 - 92, GOAL + 27, 184 * f, 4, 2, f < .3 ? '#ff5a5f' : '#ffd43b') }   // speed bonus left; when it is gone the boss wakes
   // dock
   rr(4, DOCK, COL - 8, 86, 28, '#ffffff70'); rr(26, DOCK, COL - 52, 4, 2, '#ffffffd0'); dockIcons.forEach(o => icon(o));
   const e = slide > 0 ? slide * slide * (3 - 2 * slide) : 0; if (e) old.forEach(o => icon(o, (e - 1) * W * 1.1)); icons.forEach(o => icon(o, e * W * 1.1));
-  drawBoss();
-  if (p.cling) { g.strokeStyle = FX.kick; g.globalAlpha = .5 + .5 * Math.sin(now * 14); g.lineWidth = 6; g.lineCap = 'round'; const x = p.cling < 0 ? 0 : COL; line(x, p.y - 58, x, p.y + 18); g.globalAlpha = 1 }
+  if (gold && !e) { const y = gold.y + (calm ? 0 : Math.sin(now * 3) * 4); g.globalAlpha = .3; circle(gold.x, y, 22, '#fff3a8'); g.globalAlpha = 1; circle(gold.x, y, 14, '#b87400'); circle(gold.x, y, 12, '#ffd43b'); text('1', gold.x, y + 6, 16, '#17324a') }
+  drawAds(); drawBoss();
+  if (p.cling) { g.strokeStyle = FX.kick; g.globalAlpha = .5 + .5 * Math.sin(now * 14); g.lineWidth = 6; g.lineCap = 'round'; const x = p.cling < 0 ? wallL() - 18 : wallR() + 18; line(x, p.y - 58, x, p.y + 18); g.globalAlpha = 1 }
   parts.forEach(bit);
   for (const q of snaps) { g.save(); g.globalAlpha = Math.min(1, q.t); g.translate(q.x, q.y - 60); g.rotate(q.r); rr(-27, -30, 54, 62, 5, '#fff'); rr(-22, -25, 44, 42, 3, '#7fd4ff'); g.beginPath(); g.rect(-22, -25, 44, 42); g.clip(); g.translate(0, 18); g.scale(.85, .85); pipBody('#ffd43b'); circle(-4, -23, 2.6, '#17324a'); circle(6, -23, 2.6, '#17324a'); g.restore() }
-  g.lineJoin = 'round'; for (const q of words) { const s = Math.min(1, (.95 - q.t) * 9), n = 23 * s; g.globalAlpha = Math.min(1, q.t * 3); g.font = `600 ${n}px ${FONT}`; const w = g.measureText(q.s).width / 2, x = lim(q.x, w + 4, COL - w - 4); g.textAlign = 'center'; g.strokeStyle = '#17324a'; g.lineWidth = 6; g.strokeText(q.s, x, q.y); text(q.s, x, q.y, n, q.c) } g.globalAlpha = 1;
-  if (!(gulp > 0 && gulp < 1.12)) pip();
-  g.restore();
+  g.lineJoin = 'round'; for (const q of words) { const s = Math.min(1, (.95 - q.t) * 9), n = q.z * s; g.globalAlpha = Math.min(1, q.t * 3); g.font = `600 ${n}px ${FONT}`; const w = g.measureText(q.s).width / 2, x = lim(q.x, w + 4 - X0, W - X0 - w - 4); g.textAlign = 'center'; g.strokeStyle = '#17324a'; g.lineWidth = 6; g.strokeText(q.s, x, q.y); text(q.s, x, q.y, n, q.c) } g.globalAlpha = 1;
+  dropGuide(); if (!(gulp > 0 && gulp < 1.12)) pip();
+  g.restore(); marker();
   if (mode === 'play') {
-    text('Page ' + (page + 1), 10, 34, 21, '#fff', 'left');
-    for (let i = 0; i < LIVES; i++) { const hx = 18 + i * 22, hy = 78; g.fillStyle = i < lives ? '#ff5a5f' : '#ffffff45'; g.beginPath(); g.moveTo(hx, hy + 6); g.bezierCurveTo(hx - 10, hy - 1, hx - 10, hy - 10, hx, hy - 4); g.bezierCurveTo(hx + 10, hy - 10, hx + 10, hy - 1, hx, hy + 6); g.fill() }
-    circle(17, 54, 7, '#ff4d55'); text(badges + '   ' + (clock / 60 | 0) + ':' + String(clock % 60 | 0).padStart(2, '0'), 30, 60, 16, '#fff', 'left');
-    if (boss && !boss.out && boss.t < 5.5) { const a = 'Storage Full is rising!', b = 'Grab red badges to push it back'; g.globalAlpha = Math.min(1, (5.5 - boss.t) * 2); rr(COL / 2 - 144, 143, 288, 56, 24, '#d8343d'); text(a, COL / 2, 167, 20); text(b, COL / 2, 188, 16); g.globalAlpha = 1 }
-    const h = !boss && HINTS.find(h => !did.has(h[0])); if (h && !doneT) { g.font = `600 17px ${FONT}`; const w = g.measureText(h[1]).width + 32; rr(COL / 2 - w / 2, 727, w, 38, 19, '#17324a'); text(h[1], COL / 2, 752, 17) }
+    const sum = fmt(score), more = doneT ? 0 : pts.tricks + pts.badges; text(sum, 10, 34, 24, '#fff', 'left'); if (more) { const x = 16 + g.measureText(sum).width; text('+' + fmt(more), x, 34, 15, '#fff3a8', 'left') }   // points of this page count once it is cleared
+    for (let i = 0; i < LIVES; i++) {
+      const pop = heartT > 0 && i === (heartUp ? lives - 1 : lives) ? Math.sin(heartT * Math.PI) * .9 : lives === 1 && i === 0 && !calm ? Math.max(0, Math.sin(now * 5)) * .15 : 0;
+      g.save(); g.translate(20 + i * 25, 80); g.scale(1.2 + pop, 1.2 + pop); g.beginPath(); g.moveTo(0, 6); g.bezierCurveTo(-10, -1, -10, -10, 0, -4); g.bezierCurveTo(10, -10, 10, -1, 0, 6);
+      g.fillStyle = i < lives || (pop && !heartUp) ? '#ff4d55' : '#17324a40'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.stroke(); g.restore();
+    }
+    const pg = 'Page ' + (page + 1); text(pg, 10, 60, 16, '#fff', 'left'); const bx = 26 + g.measureText(pg).width; circle(bx, 54, 6, '#ff4d55'); text(badges + '  ' + (clock / 60 | 0) + ':' + String(clock % 60 | 0).padStart(2, '0'), bx + 10, 60, 16, '#fff', 'left');
+    drawCombo(); drawTally();
+    if (boss && !boss.out && boss.t < 5.5) { const a = boss.creep ? 'Too slow! Storage Full woke up' : 'Storage Full is rising!', b = 'Grab red badges to push it back'; g.globalAlpha = Math.min(1, (5.5 - boss.t) * 2); rr(COL / 2 - 144, 143, 288, 56, 24, '#d8343d'); text(a, COL / 2, 167, 20); text(b, COL / 2, 188, 16); g.globalAlpha = 1 }
+    const h = tipT > 0 ? [0, tipS] : !boss && HINTS.find(h => !did.has(h[0])); if (h && !doneT) { g.font = `600 17px ${FONT}`; const w = g.measureText(h[1]).width + 32; rr(COL / 2 - w / 2, 727, w, 38, 19, '#17324a'); text(h[1], COL / 2, 752, 17) }
   }
   g.restore();
   if (slow > 0) { g.globalAlpha = Math.min(1, slow) * .2; g.fillStyle = '#3949c8'; g.fillRect(0, 0, W, H) }
@@ -403,25 +619,39 @@ function draw() {
 }
 
 /* ---------- screens and input ---------- */
-const live = () => mode === 'play' && !paused;
-function start() { mode = 'play'; paused = false; did = new Set(); reset(0); if (sound) try { audio() } catch {} $('panel').hidden = true; $('pause').hidden = false; $('pause').textContent = 'Pause'; document.activeElement?.blur() }
-function gameOver() {
-  mode = 'over'; paused = false; held = false; p.charge = -1;
-  const rec = page > best; if (rec) { best = page; try { localStorage.setItem('iconhop.page', best) } catch {} }
-  $('ttl').textContent = page + (page === 1 ? ' page' : ' pages');
-  $('msg').textContent = `${rec ? 'New best! ' : ''}Reached page ${page + 1} with ${badges} badges and ${jumps} jumps. Best cleared: ${best}.`;
-  $('go').textContent = 'Play again'; $('panel').hidden = false; $('pause').hidden = true;
+const live = () => mode === 'play' && !paused && !choosing;
+function card(title, msg, stats) {   // the one card used for pause, game over and power-ups
+  $('ttl').textContent = title; $('msg').textContent = msg; $('picks').hidden = true; $('go').hidden = false; $('stats').hidden = !stats; $('panel').hidden = false;
+  if (stats) [fmt(score), fmt(bestScore), page, best].forEach((v, i) => { $('st' + i).textContent = v });
 }
-function setPause(v) { if (mode !== 'play') return; paused = v; held = false; p.charge = -1; $('panel').hidden = !v; $('pause').textContent = v ? 'Resume' : 'Pause'; if (v) { $('ttl').textContent = 'Paused'; $('msg').textContent = `Page ${page + 1}, ${lives}/${LIVES} hearts, ${badges} badges, ${jumps} jumps. Best cleared: ${best}.`; $('go').textContent = 'Start over' } }
+const upText = () => { const a = Object.keys(UPS).filter(k => grown[k]).map(k => `${UPS[k][0]} ${grown[k]}`); return a.length ? ` Power-ups: ${a.join(', ')}.` : '' };
+function start() {
+  if (performance.now() - overAt < 700) return;   // a jump tap that lands on the new card must not skip it
+  mode = 'play'; paused = false; oldBest = best; oldScore = bestScore; if (!played) did = new Set(); played = true; reset(0); wake();
+  $('panel').hidden = true; $('pause').hidden = false; $('pause').textContent = 'Pause'; document.activeElement?.blur();
+}
+const many = (n, s, more = s + 's') => n + ' ' + (n === 1 ? s : more);
+function gameOver() {
+  mode = 'over'; paused = false; held = false; p.charge = -1; if (testing) return;
+  overAt = performance.now(); [523, 440, 349, 262].forEach((f, i) => tone(f, f * .98, .3, 'triangle', .1, i * .16));
+  card(score > oldScore ? 'New best!' : page > oldBest ? 'Furthest yet!' : 'Game over', `Storage Full caught Pip on page ${page + 1}. You beat ${many(bosses, 'boss', 'bosses')} and grabbed ${many(badges, 'badge')} in ${many(jumps, 'jump')}. Top combo ×${topMult}.${upText()}`, true);
+  $('go').textContent = 'Play again'; $('pause').hidden = true;
+}
+function setPause(v) {
+  if (mode !== 'play' || choosing) return; paused = v; held = false; p.charge = -1; $('panel').hidden = !v; $('pause').textContent = v ? 'Resume' : 'Pause';
+  if (v) { card('Paused', `Page ${page + 1}, ${many(lives, 'heart')}, ${many(badges, 'badge')}.${last ? ` Last page: grade ${last.grade}, ${fmt(last.total)} points.` : ''}${upText()}`, true); $('go').textContent = 'Start over' }
+}
 $('go').onclick = start; $('pause').onclick = e => { setPause(!paused); e.target.blur() };
-$('snd').onclick = e => { sound = !sound; if (sound) try { audio() } catch {} e.target.textContent = 'Sound ' + (sound ? 'on' : 'off'); e.target.setAttribute('aria-pressed', sound); e.target.blur() };
-const at = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W - X0; return lim((x - COL / 2) / camZ + COL / 2, 0, COL) };
-cv.addEventListener('pointerdown', e => { e.preventDefault(); if (live()) press(at(e)) });
-addEventListener('pointermove', e => { if (held && live()) fx = at(e) });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (live()) release() });
+$('snd').onclick = e => { const stuck = sound && asked && ac?.state !== 'running'; if (!stuck) sound = !sound; if (sound) { wake(); tone(523, 784, .16, 'triangle', .1) } soundLabel(); e.target.blur() };
+for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => { if (sound && ac?.state !== 'running') wake() }, true);   // any tap or key wakes the sound, also after a call or a lock screen
+const toWorld = x => lim((x - COL / 2) / camZ + COL / 2, wallL(), wallR());   // finger position to play position, at the current zoom
+const at = e => { const r = cv.getBoundingClientRect(); ptr = (e.clientX - r.left) / r.width * W - X0; return toWorld(ptr) };
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (live() && e.isPrimary) press(at(e)) });
+addEventListener('pointermove', e => { if (held && live() && e.isPrimary && ptr !== null) fx = at(e) });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (live() && e.isPrimary) release() });
 cv.addEventListener('contextmenu', e => e.preventDefault());
-const keys = {}, aim = () => lim(p.x + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 180, 0, COL);
-addEventListener('keydown', e => { if (e.code === 'KeyP' || e.code === 'Escape') return setPause(!paused); if (!live()) return; if (e.code.startsWith('Arrow')) { keys[e.code] = 1; e.preventDefault(); if (held) fx = aim(); else if (!p.on) p.tx = aim() } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) press(aim()) } });
+const keys = {}, aim = () => lim(p.x + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 180, wallL(), wallR());
+addEventListener('keydown', e => { if (e.code === 'KeyP' || e.code === 'Escape') return setPause(!paused); if (!live()) return; if (e.code.startsWith('Arrow')) { keys[e.code] = 1; e.preventDefault(); if (held) fx = aim(); else if (!p.on) p.tx = aim() } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && !held) { ptr = null; press(aim()) } } });
 addEventListener('keyup', e => { delete keys[e.code]; if (e.code === 'Space' && live()) release() });
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true) }); addEventListener('blur', () => { if (live()) release() });
 function size() { const r = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight; cv.width = w * r; cv.height = h * r; S = Math.min(cv.height / H, cv.width / (COL + 6)); W = cv.width / S; X0 = (W - COL) / 2 }
@@ -430,21 +660,35 @@ addEventListener('resize', size); size(); reset();
 let prev = 0, acc = 0;
 function frame(t) {
   const dt = Math.min(.05, (t - prev) / 1000 || 0); prev = t;
-  if (!paused && mode !== 'over') { if (slide > 0) slide = Math.max(0, slide - dt * 1.8); acc += dt * (slow > 0 ? .6 : 1); while (acc >= STEP) { acc -= STEP; if (mode === 'attract' || iconHop.demo) bot(STEP); step(STEP) } }
+  if (!paused && !choosing && mode !== 'over') { if (slide > 0) slide = Math.max(0, slide - dt * 1.8); acc += dt * (slow > 0 ? .6 : 1); while (acc >= STEP && mode !== 'over' && !choosing) { acc -= STEP; if (mode === 'attract' || iconHop.demo) bot(STEP); step(STEP) } }
+  if (!paused) { camera(dt); heartT = Math.max(0, heartT - dt * 1.1) }
   draw(); requestAnimationFrame(frame);
 }
 /* console: iconHop.test(5) has the demo player climb 5 rounds of the set pages and 30 random ones, and lists seconds per page */
 window.iconHop = {
   demo: false,
   test(n = 5, pause = .32) {   // a longer pause between jumps plays more like a person
-    botPause = pause;
-    const keep = mode, out = { gulps: 0 }; mode = 'attract';
-    for (let i = 0; i < n; i++) for (let k = 0; k < (i ? 6 : 36); k++) { reset(k); let t = 0; while (!doneT && t < 120) { const g0 = gulp; bot(STEP); step(STEP); t += STEP; if (gulp > 0 && !(g0 > 0)) out.gulps++ } (out[k < 6 ? 'page ' + (k + 1) : 'random'] ||= []).push(doneT ? +t.toFixed(1) : 'STUCK') }
+    const keep = mode, out = { gulps: 0 }; mode = 'attract'; botPause = pause;
+    for (let i = 0; i < n; i++) for (let k = 0; k < (i ? 6 : 36); k++) { reset(k); let t = 0; while (!doneT && t < 120) { const g0 = gulp; bot(STEP); step(STEP); t += STEP; if (gulp > 0 && !(g0 > 0)) out.gulps++ } (out[k < 6 ? 'page ' + (k + 1) : 'random'] ||= []).push(doneT ? +t.toFixed(1) : 'STUCK'); if (!doneT) (out.stuckOn ||= []).push(layout.join(' ')) }
     mode = keep; botPause = .32; reset(); return out;
   },
+  run(pause = 1.2, miss = 16, max = 60, grow = true) {   // one whole game with 3 hearts by an imprecise player; gives pages cleared and score. grow = false: no power-ups
+    const keep = [mode, best, bestScore]; testing = true; noGrow = !grow; botPause = pause; botMiss = miss; mode = 'play'; reset(0); let t = 0, hits = [], had = lives;
+    let since = 0, at = 0; while (mode === 'play' && page < max && since < 240) { since = page === at ? since + STEP : 0; at = page; if (slide > 0) slide = Math.max(0, slide - STEP * 1.8); bot(STEP); step(STEP); t += STEP; if (lives < had) hits.push(page + 1); had = lives }
+    const res = { pages: page, score, grades, topCombo: topMult, powerUps: { ...grown }, minutes: +(t / 60).toFixed(1), bosses, badges, caughtOn: hits, ended: mode === 'over', ...(since >= 240 && { stuckOn: layout.join(' ') }) }; [mode, best, bestScore] = keep; testing = noGrow = false; botPause = .32; botMiss = 0; reset(); return res;
+  },
+  check(n = 3) {   // the whole regression in one call; takes a while. stuck should be 0, reset should be true, and pages and score should be higher with power-ups than without
+    const mid = a => a.sort((x, y) => x - y)[a.length >> 1], out = {};
+    for (const pause of [.32, 1.8]) { const r = this.test(n, pause); out[`test ${pause}s`] = { stuck: r.stuckOn?.length || 0, gulps: r.gulps, slowest: Math.max(...Object.entries(r).flatMap(([k, v]) => k !== 'stuckOn' && Array.isArray(v) ? v.filter(x => x !== 'STUCK') : [])) } }
+    for (const [pause, miss] of [[1, 60], [1.4, 40], [2, 40], [2.6, 40]]) for (const grow of [true, false]) {
+      const a = Array.from({ length: n * 4 }, () => this.run(pause, miss, 80, grow)); out[`run ${pause}s ${grow ? 'with' : 'no'} power-ups`] = { pages: mid(a.map(r => r.pages)), score: mid(a.map(r => r.score)), firstCatch: mid(a.map(r => r.caughtOn[0] || 99)), notOver: a.filter(r => !r.ended).length, stuck: a.filter(r => r.stuckOn).length };
+    }
+    out.reset = !score && !chain && !pts.tricks && !pts.badges && !last && !grades && topMult === 1 && lives === LIVES && Object.values(grown).every(v => !v); console.table(out); return out;
+  },
+  layout(n) { return PAGES[n] || randomPage(n) },
   go(n) { reset(n) },
   idle(n = 2) { const keep = mode; mode = 'attract'; reset(n); badges = kept = 4; let t = 0; while (!(gulp > 0) && t < 120) { step(STEP); t += STEP } const at = t; badges += 2; for (let i = 0; i < 200; i++) step(STEP); const res = { caughtAfter: +at.toFixed(1), badges, y: p.y, on: p.on, boss: boss.y, gulp }; mode = keep; reset(); return res },
-  get state() { return { mode, page, lives, camZ: +camZ.toFixed(2), x: p.x, y: p.y, vy: p.vy, on: p.on, kind: p.kind, plat: p.plat?.k, cling: p.cling, gliding: p.gliding, charge: p.charge, badges, jumps, did: [...did], parts: parts.length, boss: boss && { y: boss.y, t: boss.t, out: boss.out }, gulp } },
+  get state() { return { mode, page, lives, bosses, score, best, bestScore, pagePts: { ...pts }, last, grades, chain, mult: multOf(), comboT: +comboT.toFixed(2), topMult, grown: { ...grown }, choosing, flight: [...p.flight], grip: p.grip, ads: ads.length, gold: gold && { ...gold }, pageT: +pageT.toFixed(1), limit: limit(page), sound: ac?.state || 'not started', camZ: +camZ.toFixed(2), headY: Math.round(screenY(p.y - 50)), x: p.x, y: p.y, vy: p.vy, on: p.on, kind: p.kind, plat: p.plat?.k, cling: p.cling, gliding: p.gliding, charge: p.charge, badges, jumps, did: [...did], parts: parts.length, boss: boss && { y: boss.y, t: boss.t, out: boss.out }, gulp } },
 };
 requestAnimationFrame(frame);
 }

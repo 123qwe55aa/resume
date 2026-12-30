@@ -11,6 +11,9 @@
         if (node.dataset.i18nHtml === 'true') node.innerHTML = value;
         else node.textContent = value;
       });
+      document.querySelectorAll('[data-blog-nav]').forEach((node) => {
+        node.textContent = nextLocale === 'en' ? 'Blog' : '博客';
+      });
       document.querySelectorAll('[data-locale]').forEach((button) => {
         button.setAttribute('aria-pressed', String(button.dataset.locale === nextLocale));
       });
@@ -163,4 +166,70 @@
           }
         });
       });
+    }
+
+    // Resume format chooser modal (PDF / PPTX)
+    const downloadDialog = document.getElementById('resume-download-dialog');
+    if (downloadDialog && typeof downloadDialog.showModal === 'function') {
+      const titleEl = document.getElementById('resume-modal-title');
+      const descEl = document.getElementById('resume-modal-desc');
+      const pdfLink = document.getElementById('resume-modal-pdf');
+      const pptxLink = document.getElementById('resume-modal-pptx');
+      const pdfHint = document.getElementById('resume-modal-pdf-hint');
+      const pptxHint = document.getElementById('resume-modal-pptx-hint');
+
+      const openFormatModal = (btn) => {
+        const uiEn = document.documentElement.lang === 'en';
+        const targetLang = btn.dataset.download === 'en' ? 'en' : 'zh';
+        const href = btn.getAttribute('href') || '';
+        const altHref = btn.dataset.downloadAlt || href;
+        const isPrimaryPdf = href.toLowerCase().includes('.pdf');
+        pdfLink.href = isPrimaryPdf ? href : altHref;
+        pptxLink.href = isPrimaryPdf ? altHref : href;
+
+        if (uiEn) {
+          titleEl.textContent = targetLang === 'en' ? 'Download English Resume' : 'Download Chinese Resume';
+          descEl.textContent = 'Choose your preferred file format:';
+          pdfHint.textContent = 'Fixed layout · best for viewing & sharing';
+          pptxHint.textContent = 'Editable PowerPoint source';
+        } else {
+          titleEl.textContent = targetLang === 'en' ? '下载英文简历' : '下载中文简历';
+          descEl.textContent = '请选择需要的简历文件格式：';
+          pdfHint.textContent = '排版固定 · 推荐直接阅读与投递';
+          pptxHint.textContent = 'PowerPoint 原稿 · 方便二次编辑';
+        }
+        downloadDialog.showModal();
+      };
+
+      document.querySelectorAll('.resume-button[data-download]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          openFormatModal(btn);
+        });
+      });
+
+      [pdfLink, pptxLink].forEach((link) => {
+        link.addEventListener('click', () => {
+          setTimeout(() => downloadDialog.close('downloaded'), 120);
+        });
+      });
+
+      downloadDialog.addEventListener('close', () => {
+        downloadDialog.returnValue = '';
+      });
+
+      // Fallback light-dismiss for browsers without native closedby="any" (e.g. Safari)
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutside = (e) => {
+          const r = downloadDialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        downloadDialog.addEventListener('pointerdown', (e) => {
+          pressedOutside = isOutside(e);
+        });
+        downloadDialog.addEventListener('pointerup', (e) => {
+          if (pressedOutside && isOutside(e)) downloadDialog.close('backdrop');
+        });
+      }
     }
